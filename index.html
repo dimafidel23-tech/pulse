@@ -1295,10 +1295,22 @@ async function importHealth(file){
 $('impFile').onchange = e => { const f = e.target.files[0]; if (f) importHealth(f); e.target.value = ''; };
 
 // ================= УСТРОЙСТВО =================
-const DRAIN = 14;  // примерный расход заряда, % в день
+// Расход заряда, % в сутки — считается по истории показаний браслета (пока мало данных — 6%/сутки)
+function drainRate(){
+  const h = (dev().batHist || []).filter(x => x && x[0] && x[1] != null);
+  let best = null;
+  for (let i = h.length - 1; i > 0; i--){
+    // последний участок разряда без подзарядки длиной от 12 часов
+    let j = i; while (j > 0 && h[j-1][1] >= h[j][1]) j--;
+    const days = (h[i][0] - h[j][0]) / 864e5, drop = h[j][1] - h[i][1];
+    if (days >= 0.5 && drop > 0){ best = drop / days; break; }
+    i = j;
+  }
+  return best ? clamp(best, 1, 40) : 6;
+}
 const dev = () => S.device || (S.device = { name:'Loop', battery:null, batteryAt:null });
 const devName = () => { const n = dev().name; return (!n || n === 'Nova') ? 'Loop' : n; };
-function batteryNow(){ const D = dev(); if (D.battery == null || !D.batteryAt) return null; return clamp(r0(D.battery - (Date.now()-D.batteryAt)/864e5*DRAIN), 0, 100); }
+function batteryNow(){ const D = dev(); if (D.battery == null || !D.batteryAt) return null; return clamp(r0(D.battery - (Date.now()-D.batteryAt)/864e5*drainRate()), 0, 100); }
 const batColor = b => b == null ? 'var(--dim)' : b > 40 ? 'var(--g)' : b > 20 ? 'var(--y)' : 'var(--r)';
 function agoText(date){ if (!date) return ''; if (date === todayKey()) return 'сегодня'; if (date === keyOff(1)) return 'вчера'; return fmtD(date); }
 function lastOf(fn){ for (let i = DL.length-1; i >= 0; i--){ const v = fn(DL[i]); if (v != null) return { v, date:DL[i].date }; } return null; }
@@ -1414,7 +1426,9 @@ function vpOn(dv){
       if (b.length >= 7){
         // браслет присылает процент в b6 (у этой модели и в b4); старые модели — уровень 0–4 в b4
         const pct = b[6] > 0 && b[6] <= 100 ? b[6] : b[4] <= 4 ? b[4]*25 : b[4];
-        if (pct >= 0 && pct <= 100){ Object.assign(dev(), { battery:pct, batteryAt:Date.now() }); saveS(); render(); }
+        if (pct >= 0 && pct <= 100){ const D = dev(), h = D.batHist = D.batHist || [], last = h[h.length-1];
+          if (!last || Date.now() - last[0] > 3600e3 || last[1] !== pct){ h.push([Date.now(), pct]); if (h.length > 60) h.splice(0, h.length - 60); }
+          Object.assign(D, { battery:pct, batteryAt:Date.now() }); saveS(); render(); }
       }
       break;
     case 0xD0: {
@@ -1749,7 +1763,7 @@ function renderDevice(){
   $('dvBat').textContent = b == null ? '—' : b + '%';
   bar($('dvBatBar'), (b ?? 0)/100, batColor(b));
   $('dvBatT').textContent = b != null
-    ? (BT.connected ? `≈ ${Math.max(0, Math.floor(b/DRAIN))} дн.` : `${agoText(keyOf(D.batteryAt))} · ≈ ${Math.max(0, Math.floor(b/DRAIN))} дн.`)
+    ? (BT.connected ? `≈ ${Math.max(0, Math.floor(b/drainRate()))} дн.` : `${agoText(keyOf(D.batteryAt))} · ≈ ${Math.max(0, Math.floor(b/drainRate()))} дн.`)
     : '';
   const hr = lastOf(d => dayVal(d,'rhr')); $('dvScreen').textContent = BT.hr || (hr ? hr.v : '—');
   $('dvSensors').innerHTML = SENSORS.map(s => { const l = lastOf(s.f), z = l ? s.z(l.v) : null;
