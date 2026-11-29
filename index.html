@@ -58,6 +58,18 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;
 .status .glow{width:10px;height:10px;border-radius:50%;flex:0 0 10px;box-shadow:0 0 12px currentColor;background:currentColor}
 .status b{display:block;font-size:15px}
 .status span{font-size:13px;color:var(--mute)}
+.devtop{display:flex;gap:16px;align-items:center;padding:16px 18px}
+.devtop svg{flex:0 0 92px;width:92px;height:92px}
+.dvst{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin:6px 0 2px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.stile{background:var(--card);border-radius:16px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:118px;min-width:0}
+.stile .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;margin-bottom:6px}
+.stile .ic svg{width:18px;height:18px}
+.stile .n{font-size:12px;color:var(--mute)}
+.stile .v{font:600 18px/1.2 var(--display);letter-spacing:-.3px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stile small{font-size:11px;color:var(--dim)}
+.stile .mb{margin-top:auto;align-self:stretch;font:600 12px var(--font);padding:8px 10px;border-radius:10px;border:0;background:var(--card2);color:var(--text);cursor:pointer}
+.stile .mb.on{background:color-mix(in srgb,var(--r) 20%,var(--card2))}
 .devhero{display:flex;gap:18px;align-items:center;padding:18px;background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--strain) 22%,var(--card)) 0%,var(--card) 60%)}
 .devhero svg{flex:0 0 74px;width:74px;height:auto}
 .devname{font:700 24px/1.1 var(--display);letter-spacing:-.4px}
@@ -327,7 +339,6 @@ nav svg{width:22px;height:22px}
       <div><div class="t1" style="color:var(--sleep)">Сон</div><div class="t2" id="slTitle"></div></div>
     </div>
     <div class="list" id="sleepList"></div>
-    <button class="btn ghost" data-go="morning" style="margin-bottom:10px">Ввести сон</button>
     <div class="card">
       <div class="kick">Сегодня вечером</div>
       <div class="big" id="slBed"></div>
@@ -335,10 +346,7 @@ nav svg{width:22px;height:22px}
     </div>
     <h2>Сон за 7 дней</h2>
     <div class="card"><div id="sleepChart"></div></div>
-  </section>
-
-  <!-- БУДИЛЬНИК -->
-  <section class="view" id="v-alarm">
+    <h2 id="alarms">Будильник</h2>
     <div id="alList"></div>
     <div class="card">
       <input id="alTime" type="time" value="07:00" aria-label="Время" style="font:700 40px var(--display);text-align:center;padding:12px;background:var(--card2)">
@@ -349,6 +357,7 @@ nav svg{width:22px;height:22px}
     </div>
     <div class="note" id="alSync" style="text-align:center"></div>
   </section>
+
 
   <!-- УТРЕННИЙ ВВОД -->
   <section class="view" id="v-morning">
@@ -413,28 +422,22 @@ nav svg{width:22px;height:22px}
 
   <!-- УСТРОЙСТВО -->
   <section class="view" id="v-device">
-    <div class="card devhero">
-      <svg viewBox="0 0 74 120" aria-hidden="true">
-        <rect x="22" y="0" width="30" height="120" rx="13" style="fill:var(--card2)"/>
-        <rect x="10" y="28" width="54" height="64" rx="20" style="fill:#050507;stroke:var(--line)" stroke-width="1.5"/>
-        <path d="M27 60l3.5-6 4 11 3.5-8 2.5 3h6" fill="none" style="stroke:var(--r)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <text x="37" y="80" text-anchor="middle" font-family="Unbounded,Inter,system-ui" font-size="10" font-weight="600" fill="#f5f5f7" id="dvScreen">—</text>
-      </svg>
+    <div class="card devtop">
+      <svg id="dvRing" viewBox="0 0 120 120" aria-hidden="true"></svg>
       <div style="flex:1;min-width:0">
         <div class="devname" id="dvName">Loop</div>
-        <div class="batt"><div class="battbar"><i id="dvBatBar"></i></div><b id="dvBat">—</b></div>
-        <div class="sub" id="dvBatT" style="margin-top:4px">Заряд не указан</div>
+        <div class="dvst" id="dvState"></div>
+        <div class="sub" id="dvBatT"></div>
       </div>
     </div>
-    <h2>Данные с браслета</h2>
-    <div class="list" id="dvSensors"></div>
+    <h2>Показатели</h2>
+    <div class="sgrid" id="dvSensors"></div>
     <h2>Подключение</h2>
     <div class="card" id="dvConn"></div>
     <div class="card">
       <h3>Название</h3>
       <div class="grid" style="grid-template-columns:1fr auto"><input id="dvNameIn" maxlength="16" placeholder="Loop"><button class="btn sm" id="dvNameSave">Сохранить</button></div>
     </div>
-    <button class="btn ghost" data-go="prefs" style="margin-top:6px">Профиль, импорт и резервная копия</button>
   </section>
 
   <!-- НАСТРОЙКИ -->
@@ -469,10 +472,9 @@ nav svg{width:22px;height:22px}
 
 <nav>
   <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Сегодня</a>
-  <a href="#alarm" data-v="alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M5 4 2.8 6.2M19 4l2.2 2.2"/></svg>Будильник</a>
-  <a href="#train" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>Тренировки</a>
-  <a href="#sleep" data-v="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></svg>Сон</a>
   <a href="#device" data-v="device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 2h6v4M9 22h6v-4"/><rect x="6" y="6" width="12" height="12" rx="4"/><path d="M10 12h1l1-2 1.5 4 1-2h.5"/></svg>Устройство</a>
+  <a href="#sleep" data-v="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></svg>Сон</a>
+  <a href="#train" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>Тренировки</a>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
@@ -760,7 +762,7 @@ function renderHome(){
   ring($('rSleepH'), (sp??0)/100, 'var(--sleep)', 'var(--sleep2)', sp==null ? '—' : sp+'%', sm ? `${Math.floor(sm/60)}:${String(sm%60).padStart(2,'0')}` : 'нет', { sw:11 });
   ring($('rRec'), rec==null ? 0 : rec/100, rp[0], rp[1], rec==null ? '—' : rec+'%', '', { sw:11, fs:27 });
   ring($('rStrainH'), st/21, 'var(--strain)', 'var(--strain2)', st.toFixed(1), `цель ${tg[0]}–${tg[1]}`, { sw:11 });
-  const z = rec==null ? ['Нет данных','Введи утренние цифры — посчитаю восстановление'] : rec>=67 ? ['Зелёная зона','Можно тренироваться в полную силу'] : rec>=34 ? ['Жёлтая зона','Тренируйся в умеренном темпе'] : ['Красная зона','Сегодня лучше отдохнуть'];
+  const z = rec==null ? ['Нет данных','Носи браслет — посчитаю восстановление'] : rec>=67 ? ['Зелёная зона','Можно тренироваться в полную силу'] : rec>=34 ? ['Жёлтая зона','Тренируйся в умеренном темпе'] : ['Красная зона','Сегодня лучше отдохнуть'];
   $('recKick').textContent = z[0]; $('recGlow').style.color = rp[0]; $('recTitle').textContent = z[1];
   const ill = illness(idx);
   $('illCard').hidden = ill.length < 2;
@@ -778,7 +780,7 @@ let alarmMode = 'bed';
 function renderSleep(){
   const idx = currentIdx(), d = DL[idx], sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(idx) : null, np = needParts(idx);
   ring($('rSleep'), (sp??0)/100, 'var(--sleep)', 'var(--sleep2)', sp==null ? '—' : sp+'%', 'от нормы');
-  $('slTitle').textContent = sp==null ? 'Введи, во сколько лёг и встал' : sp>=85 ? 'Выспался' : sp>=70 ? 'Почти норма' : 'Недосып';
+  $('slTitle').textContent = sp==null ? 'Надень браслет на ночь' : sp>=85 ? 'Выспался' : sp>=70 ? 'Почти норма' : 'Недосып';
   const cons = consistency(idx);
   $('sleepList').innerHTML = [row('Время сна', fmtH(sm)), ...(d && d.sleepSrc === 'band' ? [row('Глубокий', fmtH(d.deep || 0)), row('Лёгкий', fmtH(d.light || 0)), row('Просыпался', (d.wakeCount || 0) + ' раз')] : []), row('Отбой → подъём', d && d.bed && d.wake ? `${esc(d.bed)} → ${esc(d.wake)}` : '—'),
     row('Нужно было', fmtH(np.total)), row('Долг сна', np.debt ? np.debt+' мин' : 'нет'),
@@ -787,7 +789,7 @@ function renderSleep(){
   $('slBed').textContent = `Ложись в ${hm(b.bed)}`;
   $('slBedT').textContent = `Чтобы встать в ${hm(b.wake)}, нужно ${fmtH(b.need)} сна` + (b.debt ? `, включая ${b.debt} мин долга.` : '.');
   const list = []; for (let i = 6; i >= 0; i--){ const k = keyOff(i), dd = days[k], m = dd ? sleepMin(dd) : null; list.push({ key:k, v: m!=null ? m/60 : null, c: m!=null && m >= needBase()*0.95 ? 'var(--sleep)' : 'color-mix(in srgb,var(--sleep) 50%,var(--card2))' }); }
-  bars($('sleepChart'), list, 'var(--sleep)', v=>v.toFixed(1), { goal: needBase()/60, empty:'Введи сон хотя бы за один день' });
+  bars($('sleepChart'), list, 'var(--sleep)', v=>v.toFixed(1), { goal: needBase()/60, empty:'Появится после ночи с браслетом' });
 }
 
 // ================= УТРЕННИЙ ВВОД =================
@@ -1333,15 +1335,27 @@ function batteryNow(){ const D = dev(); if (D.battery == null || !D.batteryAt) r
 const batColor = b => b == null ? 'var(--dim)' : b > 40 ? 'var(--g)' : b > 20 ? 'var(--y)' : 'var(--r)';
 function agoText(date){ if (!date) return ''; if (date === todayKey()) return 'сегодня'; if (date === keyOff(1)) return 'вчера'; return fmtD(date); }
 function lastOf(fn){ for (let i = DL.length-1; i >= 0; i--){ const v = fn(DL[i]); if (v != null) return { v, date:DL[i].date }; } return null; }
+const IC = {
+  hr:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  hrv:'<path d="M3 12h3l2-4 3 8 2-6 2 2h6"/>',
+  spo2:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+  bp:'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-4"/>',
+  temp:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
+  stress:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  sleep:'<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>',
+  steps:'<path d="M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5z"/><path d="M16 9c2 0 3 2 3 5s-1 4-3 4-3-1-3-4 1-5 3-5z"/><path d="M6 16h4M14 21h4"/>',
+  ecg:'<path d="M2 12h4l2-5 4 10 2-5h8"/>'
+};
+const icon = (k, c) => `<div class="ic" style="background:color-mix(in srgb,${c} 16%,transparent)"><svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg></div>`;
 const SENSORS = [
-  { n:'Пульс', go:'m-hr', f:d=>dayVal(d,'rhr'), fmt:v=>v+' уд/мин', z:v=>zone('rhr',v) },
-  { n:'HRV', go:'m-hrv', f:d=>dayVal(d,'hrv'), fmt:v=>v+' мс', z:v=>zone('hrv',v) },
-  { n:'Кислород SpO₂', go:'m-spo2', f:d=>dayVal(d,'spo2'), fmt:v=>v+'%', z:v=>zone('spo2',v) },
-  { n:'Давление', go:'m-bp', f:d=>dayVal(d,'bp'), fmt:v=>v.join('/'), z:v=>zone('bp',v) },
-  { n:'Температура кожи', go:'m-temp', f:d=>dayVal(d,'temp'), fmt:v=>Number(v).toFixed(1)+' °C', z:v=>zone('temp',v) },
-  { n:'Стресс', go:'m-stress', f:d=>dayVal(d,'stress'), fmt:v=>String(v), z:v=>zone('stress',v) },
-  { n:'Сон', go:'sleep', f:d=>sleepMin(d), fmt:v=>fmtH(v), z:v=>{ const p = v/needBase(); return p >= 0.9 ? 'g' : p >= 0.75 ? 'y' : 'r'; } },
-  { n:'Шаги', go:'train', f:d=>dayVal(d,'steps'), fmt:v=>r0(v).toLocaleString('ru-RU'), z:v=>v >= 8000 ? 'g' : v >= 5000 ? 'y' : 'r' }
+  { n:'Пульс', ic:'hr', c:'var(--r)', meas:'hr', go:'m-hr', f:d=>dayVal(d,'rhr'), fmt:v=>v+' уд/мин', z:v=>zone('rhr',v) },
+  { n:'ВСР', ic:'hrv', c:'var(--g)', go:'m-hrv', f:d=>dayVal(d,'hrv'), fmt:v=>v+' мс', z:v=>zone('hrv',v) },
+  { n:'Кислород', ic:'spo2', c:'var(--strain)', meas:'spo2', go:'m-spo2', f:d=>dayVal(d,'spo2'), fmt:v=>v+'%', z:v=>zone('spo2',v) },
+  { n:'Давление', ic:'bp', c:'var(--r2)', meas:'bp', go:'m-bp', f:d=>dayVal(d,'bp'), fmt:v=>v.join('/'), z:v=>zone('bp',v) },
+  { n:'Температура', ic:'temp', c:'var(--y)', meas:'temp', go:'m-temp', f:d=>dayVal(d,'temp'), fmt:v=>Number(v).toFixed(1)+' °C', z:v=>zone('temp',v) },
+  { n:'Стресс', ic:'stress', c:'var(--food)', go:'m-stress', f:d=>dayVal(d,'stress'), fmt:v=>String(v), z:v=>zone('stress',v) },
+  { n:'Сон', ic:'sleep', c:'var(--sleep)', go:'sleep', f:d=>sleepMin(d), fmt:v=>fmtH(v), z:v=>{ const p = v/needBase(); return p >= 0.9 ? 'g' : p >= 0.75 ? 'y' : 'r'; } },
+  { n:'Шаги', ic:'steps', c:'var(--strain2)', go:'train', f:d=>dayVal(d,'steps'), fmt:v=>r0(v).toLocaleString('ru-RU'), z:v=>v >= 8000 ? 'g' : v >= 5000 ? 'y' : 'r' }
 ];
 // ---- Bluetooth (работает в браузере Bluefy; внутри Claude недоступен) ----
 const HAS_BT = !!navigator.bluetooth;
@@ -1457,7 +1471,7 @@ function vpOn(dv){
       if (st !== 0 && st !== 2 && st !== 3) measUpdate('hr', 'Браслет занят другим замером');
       else if (hr === 1 || hr === 2) measUpdate('hr', 'Надень браслет плотнее');
       else if (hr >= 30 && hr <= 210){
-        BT.hr = hr; $('dvScreen').textContent = hr;
+        BT.hr = hr;
         const m = VP.meas;
         measUpdate('hr', `${hr} уд/мин`, hr, !!(m && Date.now() - m.t0 > 20000));
       }
@@ -1821,7 +1835,7 @@ function bindMeasure(root){
 }
 function renderMeasure(){
   const v = view(); if (v !== 'device' && v !== 'metric') return;
-  if ($('dvMeas')){ $('dvMeas').innerHTML = measureHTML(); bindMeasure($('dvMeas')); }
+  if (v === 'device') renderSensors();
   if ($('mMeasure')){ const k = { hr:'hr', spo2:'spo2', bp:'bp', temp:'temp' }[mKey]; $('mMeasure').innerHTML = view() !== 'metric' ? '' : k ? measureHTML(k) : (mKey === 'hrv' && VP.ready) ? '<div class="btns"><button class="btn" data-go="ecg">Замерить через ЭКГ</button></div>' : ''; bindMeasure($('mMeasure')); }
 }
 // Быстрое подключение: только канал команд (F008) и шаги (FEE7/FEA1)
@@ -1870,7 +1884,7 @@ async function discoverAll(g){
     }
   }
 }
-const APP_VER = '29.11-8';
+const APP_VER = '29.11-9';
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
 function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
@@ -1887,7 +1901,6 @@ function onHr(v){
   const val = r0(BT.sum/BT.n), last = a[a.length-1];
   if (last && last[0] === bin) last[1] = val; else { a.push([bin, val]); a.sort((x,y)=>x[0]-y[0]); }
   if (Date.now() - BT.lastSave > 60000){ BT.lastSave = Date.now(); saveDay(); }
-  $('dvScreen').textContent = bpm;
   if (S.live) $('liveInfo').textContent = `${S.live.type} · пульс ${bpm}`;
 }
 async function btConnect(pick){
@@ -1947,7 +1960,7 @@ function renderConn(){
   el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;font-weight:600"><span class="dot" style="background:${st[0]};box-shadow:0 0 8px ${st[0]}"></span>${st[1]}</div>
     <div class="sub" style="margin-top:6px">${txt}</div>
     <div class="btns">${BT.connected ? '<button class="btn ghost" id="btOff">Отключить</button>' : `<button class="btn" id="btOn" ${BT.busy?'disabled':''}>Подключить браслет</button>`}${RAW.lines.length ? '<button class="btn ghost" id="btRep" style="flex:0 0 auto;width:auto;padding:14px 16px">Отчёт</button>' : ''}</div>
-    ${VP.ready ? '<div class="kick" style="margin-top:14px">Замер сейчас</div><div id="dvMeas"></div><button class="btn ghost" id="btFind" style="margin-top:8px">Найти браслет (вибрация)</button>' : ''}
+    ${VP.ready ? '<button class="btn ghost" id="btFind" style="margin-top:8px">Найти браслет (вибрация)</button>' : ''}
     <textarea id="btRepBox" readonly hidden style="height:120px;font:11px ui-monospace,monospace;margin-top:10px" aria-label="Отчёт"></textarea>`;
   if ($('btOn')) $('btOn').onclick = () => btConnect(true);
   if ($('btOff')) $('btOff').onclick = () => { userOff = true; try{ BT.dev.gatt.disconnect(); }catch(e){} if (BT.connected) onBtDisc(); };
@@ -1959,29 +1972,39 @@ function renderConn(){
     catch(e){ const b = $('btRepBox'); b.value = t; b.hidden = false; b.focus(); b.select(); toast('Выдели текст и скопируй'); }
   };
 }
+function renderSensors(){
+  const el = $('dvSensors'); if (!el) return;
+  const m = VP.meas;
+  const tile = (go, ic, c, n, val, col, sub, btn) => `<div class="stile" data-go="${go}">${icon(ic, c)}<div class="n">${n}</div><div class="v" style="color:${col}">${val}</div><small>${sub}</small>${btn}</div>`;
+  el.innerHTML = SENSORS.map(x => {
+    const l = lastOf(x.f), z = l ? x.z(l.v) : null, live = m && m.k === x.meas;
+    const btn = !x.meas || !VP.ready ? '' : live ? '<button class="mb on" data-meas-stop>Стоп</button>' : `<button class="mb" data-meas="${x.meas}">Замерить</button>`;
+    return tile(x.go, x.ic, x.c, x.n, live ? (m.val != null ? esc(Array.isArray(m.val) ? m.val.join('/') : String(m.val)) : '…') : l ? esc(x.fmt(l.v)) : '—',
+      live ? 'var(--text)' : z ? ZCOL[z] : 'var(--text)', live ? esc(m.text) : l ? agoText(l.date) : 'нет данных', btn);
+  }).join('') + (() => { const le = lastEcg();
+    return tile('ecg', 'ecg', 'var(--r)', 'ЭКГ', le ? le.e.hr + ' уд/мин' : '—', 'var(--text)', le ? agoText(le.key) : 'нет записей', VP.ready ? '<button class="mb" data-go="ecg">Записать</button>' : ''); })();
+  qa('[data-meas]', el).forEach(b => b.onclick = e => { e.stopPropagation(); measStart(b.dataset.meas); });
+  qa('[data-meas-stop]', el).forEach(b => b.onclick = e => { e.stopPropagation(); measStop(true); });
+}
 function renderDevice(){
   const b = batteryNow(), D = dev(), name = devName();
   renderConn();
   $('dvName').textContent = name;
-  $('dvBat').textContent = b == null ? '—' : b + '%';
-  bar($('dvBatBar'), (b ?? 0)/100, batColor(b));
-  $('dvBatT').textContent = b != null
-    ? (BT.connected ? `≈ ${Math.max(0, Math.floor(b/drainRate()))} дн.` : `${agoText(keyOf(D.batteryAt))} · ≈ ${Math.max(0, Math.floor(b/drainRate()))} дн.`)
-    : '';
-  const hr = lastOf(d => dayVal(d,'rhr')); $('dvScreen').textContent = BT.hr || (hr ? hr.v : '—');
-  $('dvSensors').innerHTML = SENSORS.map(s => { const l = lastOf(s.f), z = l ? s.z(l.v) : null;
-    return `<div class="row" data-go="${s.go}" style="cursor:pointer"><span class="l">${s.n}</span><span class="r">${l ? `<span style="color:${z ? ZCOL[z] : 'var(--text)'}">${esc(s.fmt(l.v))}</span><small>${agoText(l.date)}</small>` : '<small>нет данных</small>'}</span></div>`; }).join('')
-    + (() => { const le = lastEcg(); return `<div class="row" data-go="ecg" style="cursor:pointer"><span class="l">ЭКГ</span><span class="r">${le ? `<span>${le.e.hr}</span><small>${agoText(le.key)}</small>` : '<small>записать</small>'}</span></div>`; })()
-    + `<div class="row" style="justify-content:flex-start;gap:14px;font-size:12px;color:var(--mute)"><span><span class="dot" style="background:var(--g)"></span> идеально</span><span><span class="dot" style="background:var(--y)"></span> удовлетворительно</span><span><span class="dot" style="background:var(--r)"></span> плохо</span></div>`;
+  const bc = batColor(b);
+  ring($('dvRing'), (b ?? 0)/100, bc, bc, b == null ? '—' : b + '%', 'заряд', { sw:10 });
+  const st = BT.connected ? ['var(--g)', 'Подключён'] : BT.busy ? ['var(--y)', 'Подключаюсь…'] : ['var(--dim)', 'Не подключён'];
+  $('dvState').innerHTML = `<span class="dot" style="background:${st[0]};box-shadow:0 0 8px ${st[0]}"></span>${st[1]}`;
+  $('dvBatT').textContent = b != null ? `хватит на ≈ ${Math.max(0, Math.floor(b/drainRate()))} дн.` + (BT.connected ? '' : ` · ${agoText(keyOf(D.batteryAt))}`) : '';
+  renderSensors();
   if (document.activeElement !== $('dvNameIn')) $('dvNameIn').value = name;
 }
 $('dvNameSave').onclick = () => { const v = $('dvNameIn').value.trim().slice(0,16) || 'Loop'; dev().name = v; saveS(); render(); toast('Название сохранено'); };
 
 // ================= роутер =================
 const TITLES = { home:'Сегодня', food:'Питание', alarm:'Будильник', train:'Тренировки', sleep:'Сон', device:'Устройство', morning:'Утренний ввод', metric:'', setup:'Мои данные', prefs:'Профиль', ecg:'ЭКГ' };
-const MAIN = ['home','alarm','train','sleep','device'];
+const MAIN = ['home','device','sleep','train'];
 let lastMain = 'home';
-const view = () => { const v = (location.hash || '#home').slice(1); if (/^m-/.test(v) && METRICS[v.slice(2)]) return 'metric'; return TITLES[v] != null ? v : 'home'; };
+const view = () => { const v = (location.hash || '#home').slice(1); if (v === 'alarm') return 'sleep'; if (/^m-/.test(v) && METRICS[v.slice(2)]) return 'metric'; return TITLES[v] != null ? v : 'home'; };
 // Перерисовка: не чаще одного раза за кадр и только той вкладки, что сейчас открыта
 let renderQueued = false;
 function render(){
@@ -1999,9 +2022,8 @@ function renderNow(){
   const v = view();
   if (v === 'home') renderHome();
   else if (v === 'food') renderFood();
-  else if (v === 'alarm') renderAlarms();
   else if (v === 'train') renderTrain();
-  else if (v === 'sleep') renderSleep();
+  else if (v === 'sleep'){ renderSleep(); renderAlarms(); }
   else if (v === 'device') renderDevice();
   else if (v === 'prefs') renderPrefs();
   else if (v === 'metric') renderMetric();
