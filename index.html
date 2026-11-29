@@ -1519,12 +1519,10 @@ function histParse(day, pkts){
     if (b[1] === 0xFF && b[2] === 0xFF) break;
     const idx = b[1] | (b[2] << 8);
     if (cur && idx === cur.idx){
-      const n = Math.min(psize, b.length) - 4;
-      for (let i = 0; i < n; i++) cur.data.push(b[4 + i]);
+      for (let i = 4; i < b.length; i++) cur.data.push(b[i]);
     } else {
       if (cur) recs.push(cur);
-      if (!psize) psize = b[13] >= 8 && b[13] <= 20 ? b[13] : 20;
-      cur = { idx, len:b[10], data:[] };
+      cur = { idx, data:[] };
     }
   }
   if (cur) recs.push(cur);
@@ -1533,7 +1531,7 @@ function histParse(day, pkts){
   const maps = {}; ['hr','bp','spo2','stress','temp','steps'].forEach(k => { maps[k] = new Map((r.samples[k] || []).map(x => [x[0], x])); });
   let added = 0, stepSum = 0;
   for (const rec of recs){
-    const d = rec.data.slice(0, rec.len || rec.data.length);
+    const d = rec.data;
     let pos = 0, min = null; const f = {};
     while (pos + 1 < d.length){
       const tag = d[pos], L = d[pos + 1]; pos += 2;
@@ -1549,7 +1547,7 @@ function histParse(day, pkts){
     if (f[0xB9]){ const sp = f[0xB9].slice(0, 5).filter(v => v >= 70 && v <= 100); if (sp.length) maps.spo2.set(min, [min, Math.round(sp.reduce((s,v) => s+v, 0) / sp.length)]); }
     if (f[0xC1] && f[0xC1][0] > 0 && f[0xC1][0] <= 100) maps.stress.set(min, [min, f[0xC1][0]]);
     if (f[0xC3] && f[0xC3].length >= 4){ const t = (f[0xC3][2] | (f[0xC3][3] << 8)) / 10; if (t >= 25 && t <= 42) maps.temp.set(min, [min, Math.round(t*10)/10]); }
-    if (f[0xB2] && f[0xB2].length >= 2){ const st = (f[0xB2][0] << 8) | f[0xB2][1]; if (st > 0 && st < 5000){ maps.steps.set(min, [min, st]); stepSum += st; } }
+    if (f[0xB2] && f[0xB2].length >= 2){ const st = f[0xB2].length >= 4 ? ((f[0xB2][0] << 24) | (f[0xB2][1] << 16) | (f[0xB2][2] << 8) | f[0xB2][3]) : ((f[0xB2][0] << 8) | f[0xB2][1]); if (st > 0 && st < 5000){ maps.steps.set(min, [min, st]); stepSum += st; } }
   }
   for (const k in maps){ const arr = [...maps[k].values()].sort((a,b) => a[0]-b[0]); if (arr.length) r.samples[k] = arr; }
   if (stepSum && !(r.steps > stepSum)) r.steps = stepSum;
@@ -1649,7 +1647,7 @@ async function fastDiscover(g){
     const s8 = await g.getPrimaryService(VP.svc);
     const nt = await s8.getCharacteristic(VP.nt);
     VP.ch = await s8.getCharacteristic(VP.wr);
-    onEvt(nt, 'characteristicvaluechanged', e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY f008: ${hexOf(v)}`); vpOn(v); });
+    onEvt(nt, 'characteristicvaluechanged', e => { const v = e.target.value; RAW.packets++; const c0 = v.getUint8(0), c3 = v.byteLength > 3 ? v.getUint8(3) : 0; if (!(c0 === 0xDF && c3 !== 0)){ const h = hexOf(v); rawLog(`NOTIFY f008: ${h.length > 60 ? h.slice(0, 60) + ` …(${v.byteLength} б)` : h}`); } vpOn(v); });
     await nt.startNotifications();
     RAW.svc = 1; rawLog('Быстрое подключение: канал команд открыт');
   }catch(e){ rawLog('Быстрое подключение не удалось: ' + (e.message || e)); VP.ch = null; return false; }
@@ -1688,7 +1686,7 @@ async function discoverAll(g){
     }
   }
 }
-const APP_VER = '29.11-5';
+const APP_VER = '29.11-6';
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
 function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
