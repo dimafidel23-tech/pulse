@@ -214,6 +214,10 @@ nav svg{width:22px;height:22px}
     </div>
     <h2>Показатели</h2>
     <div class="three" id="vitals"></div>
+    <button class="card" data-go="ecg" id="ecgCard" style="display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;border:0;color:inherit;text-align:left;font-family:inherit;cursor:pointer">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--r)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 22px"><path d="M2 12h4l2-5 4 10 2-5h8"/></svg>
+      <div style="flex:1"><div style="font-weight:600">ЭКГ</div><div class="sub" id="ecgSub">Записать</div></div><span style="color:var(--dim);font-size:20px">›</span>
+    </button>
   </section>
 
   <!-- ПИТАНИЕ -->
@@ -379,6 +383,20 @@ nav svg{width:22px;height:22px}
     <h2>Зоны</h2>
     <div class="list" id="mZones"></div>
     <div class="note" id="mNote"></div>
+  </section>
+
+  <!-- ЭКГ -->
+  <section class="view" id="v-ecg">
+    <div class="card">
+      <div class="kick" id="eStatus"></div>
+      <div id="eWave"></div>
+      <div class="stats3" id="eStats" style="margin-top:12px"></div>
+      <div class="btns"><button class="btn" id="eBtn">Записать ЭКГ</button></div>
+      <div class="sub" id="eHint" style="margin-top:10px"></div>
+    </div>
+    <h2>Записи</h2>
+    <div class="list" id="eList"></div>
+    <div class="note">ЭКГ с браслета — не медицинский диагноз. Если что-то беспокоит, обратись к врачу.</div>
   </section>
 
   <!-- ПЕРВЫЙ ЗАПУСК -->
@@ -558,7 +576,7 @@ const age = () => ageFromBirth(S.birth) || 25;
 const maxHr = () => 208 - 0.7*age();
 const hrvRef = () => { const a = age(); return a < 25 ? 62 : a < 30 ? 58 : a < 40 ? 50 : a < 50 ? 40 : a < 60 ? 32 : 27; };
 const needBase = () => { const a = age(); return a < 18 ? 540 : a < 65 ? 480 : 450; };
-const NORM = () => ({ rhr:65, hrv:hrvRef(), temp:33.5 });
+const NORM = () => ({ rhr:65, hrv:hrvRef(), temp:36.6 });
 function latestWeight(){ for (let i = DL.length-1; i >= 0; i--) if (DL[i].weight) return DL[i].weight; return S.weight || 75; }
 function bmi(){ const h = S.height, w = latestWeight(); return h && w ? Math.round(w/((h/100)**2)*10)/10 : null; }
 
@@ -633,7 +651,7 @@ const METRICS = {
   hrv:    { name:'HRV', short:'HRV', unit:'мс', sample:'hrv', daily:'hrv', input:'мс' },
   spo2:   { name:'Кислород', short:'Кислород', unit:'%', sample:'spo2', daily:'spo2', input:'%' },
   bp:     { name:'Давление', short:'Давление', unit:'мм рт.ст.', sample:'bp', daily:'bp', input:'126/69' },
-  temp:   { name:'Темп. кожи', short:'Кожа', unit:'°C', sample:'temp', daily:'temp', input:'°C' },
+  temp:   { name:'Температура', short:'Темп.', unit:'°C', sample:'temp', daily:'temp', input:'°C' },
   stress: { name:'Стресс', short:'Стресс', unit:'', sample:'stress', daily:'stress', input:'0–100' }
 };
 const VITALS = ['hr','hrv','spo2','bp','temp','stress'];
@@ -647,7 +665,7 @@ function zone(k, v){
     case 'rhr': return (v >= 50 && v <= 75) ? 'g' : (v >= 45 && v <= 90) ? 'y' : 'r';
     case 'hrv': { const n = hrvRef(); return v >= n*0.85 ? 'g' : v >= n*0.6 ? 'y' : 'r'; }
     case 'spo2': return v >= 95 ? 'g' : v >= 92 ? 'y' : 'r';
-    case 'temp': return (v >= 32 && v <= 35) ? 'g' : (v >= 31 && v <= 36) ? 'y' : 'r';
+    case 'temp': return v < 34.5 ? ((v >= 32 && v <= 34.5) ? 'g' : v >= 31 ? 'y' : 'r') : (v >= 36 && v <= 37.2) ? 'g' : (v >= 35.5 && v <= 37.8) ? 'y' : 'r';
     case 'stress': return v <= 50 ? 'g' : v <= 75 ? 'y' : 'r';
     case 'bp': { const [sy, di] = v; if (sy >= 140 || di >= 90 || sy < 85) return 'r'; if (sy >= 130 || di >= 85 || sy < 90 || di < 60) return 'y'; return 'g'; }
     case 'bmi': return (v >= 18.5 && v < 25) ? 'g' : (v >= 17 && v < 30) ? 'y' : 'r';
@@ -660,7 +678,7 @@ function zoneBands(k){
     case 'rhr': return [[50,75,'g'],[75,90,'y'],[45,50,'y'],[90,I,'r'],[-I,45,'r']];
     case 'hrv': { const n = hrvRef(); return [[n*0.85,I,'g'],[n*0.6,n*0.85,'y'],[-I,n*0.6,'r']]; }
     case 'spo2': return [[95,I,'g'],[92,95,'y'],[-I,92,'r']];
-    case 'temp': return [[32,35,'g'],[35,36,'y'],[31,32,'y'],[36,I,'r'],[-I,31,'r']];
+    case 'temp': return [[36,37.2,'g'],[35.5,36,'y'],[37.2,37.8,'y'],[37.8,I,'r'],[-I,35.5,'r']];
     case 'stress': return [[-I,50,'g'],[50,75,'y'],[75,I,'r']];
     case 'bp': return [[90,130,'g'],[130,140,'y'],[85,90,'y'],[140,I,'r'],[-I,85,'r']];
   }
@@ -671,7 +689,7 @@ function zoneText(k){
     case 'rhr': return { g:'50–75', y:'76–90 или 45–49', r:'выше 90 или ниже 45' };
     case 'hrv': { const n = hrvRef(); return { g:`от ${r0(n*0.85)}`, y:`${r0(n*0.6)}–${r0(n*0.85)}`, r:`ниже ${r0(n*0.6)}` }; }
     case 'spo2': return { g:'95–100', y:'92–94', r:'ниже 92' };
-    case 'temp': return { g:'32–35', y:'31–32 или 35–36', r:'ниже 31 или выше 36' };
+    case 'temp': return { g:'36.0–37.2', y:'35.5–35.9 или 37.3–37.8', r:'ниже 35.5 или выше 37.8' };
     case 'stress': return { g:'до 50', y:'51–75', r:'выше 75' };
     case 'bp': return { g:'90–129 / 60–84', y:'130–139 / 85–89', r:'от 140/90' };
   }
@@ -682,7 +700,7 @@ const ZNOTE = {
   hrv:'Норма HRV зависит от возраста и сильно отличается у разных людей. Важнее, как он меняется день ото дня.',
   spo2:'Норма — 95–100%. Браслет на запястье может ошибаться на 1–3%.',
   bp:'Браслет без манжеты мерит давление приблизительно. Для решений используй тонометр.',
-  temp:'Это температура кожи на запястье, а не тела. Обычно 32–35 °C.',
+  temp:'Браслет пересчитывает температуру запястья в температуру тела. Норма — 36.0–37.2 °C.',
   stress:'Шкала 0–100: до 50 — спокойное состояние, выше 75 — сильное напряжение.'
 };
 
@@ -751,6 +769,7 @@ function renderHome(){
   $('bedTitle').textContent = `Ложись в ${hm(b.bed)}`; $('bedText').textContent = `чтобы встать в ${hm(b.wake)} выспавшимся`;
   $('vitals').innerHTML = VITALS.map(k => { const M = METRICS[k], v = dayVal(d, M.daily), zz = zone(M.daily, v);
     return `<button class="vt" data-go="m-${k}"><div class="l">${M.short}</div><div class="v" style="color:${zz ? ZCOL[zz] : 'var(--text)'}">${fmtVal(M.daily, v)}</div></button>`; }).join('');
+  const le = lastEcg(); $('ecgSub').textContent = le ? `${le.e.hr} уд/мин · ${le.key === todayKey() ? 'сегодня' : fmtD(le.key)} в ${hm(le.e.min)}` : 'Записать';
 
 }
 
@@ -1340,7 +1359,7 @@ const shortU = u => { const m = String(u).match(/^0000([0-9a-f]{4})-0000-1000-80
 const uuidStr = x => typeof x === 'number' ? '0000' + x.toString(16).padStart(4,'0') + '-0000-1000-8000-00805f9b34fb' : x;
 async function pickDev(){
   // В списке показываем только браслет (имя в эфире — VITRO); если не найдётся — обычный список
-  const svc = [VP.svc, uuidStr(0xfee7), ...BT_SERVICES.map(uuidStr)], names = [...new Set(['VITRO', dev().btName].filter(Boolean))];
+  const svc = [VP.svc, VP.svc2, uuidStr(0xfee7), ...BT_SERVICES.map(uuidStr)], names = [...new Set(['VITRO', dev().btName].filter(Boolean))];
   const tries = [
     { filters: names.map(n => ({ namePrefix: n })), optionalServices: svc },
     { acceptAllDevices: true, optionalServices: svc },
@@ -1367,6 +1386,7 @@ function onSteps(dv){
 }
 // ---- Протокол браслета (Veepoo): команды в F0080003, ответы из F0080002 ----
 const VP = { svc:'f0080001-0451-4000-b000-000000000000', wr:'f0080003-0451-4000-b000-000000000000', nt:'f0080002-0451-4000-b000-000000000000',
+  svc2:'f0020001-0451-4000-b000-000000000000', nt2:'f0020002-0451-4000-b000-000000000000',
   ch:null, ready:false, q:Promise.resolve(), meas:null };
 function vpSend(arr){
   if (!VP.ch) return Promise.resolve();
@@ -1385,7 +1405,8 @@ const vpBattery = () => vpSend([0xA0, 0]);
 const MEAS = {
   hr:   { name:'Пульс',    start:() => vpSend(pad20([0xD0, 1])), stop:() => vpSend([0xD0, 0]),    max:40000 },
   spo2: { name:'Кислород', start:() => vpSend([0x80, 1, 2]),     stop:() => vpSend([0x80, 2, 2]), max:60000 },
-  bp:   { name:'Давление', start:() => vpSend([0x90, 1, 0]),     stop:() => vpSend([0x90, 0, 0]), max:90000 }
+  bp:   { name:'Давление', start:() => vpSend([0x90, 1, 0]),     stop:() => vpSend([0x90, 0, 0]), max:90000 },
+  temp: { name:'Температура', start:() => vpSend(pad20([0x87, 1, 1])), stop:() => vpSend(pad20([0x87, 1, 2])), max:60000 }
 };
 function measStart(k){
   if (!VP.ready){ toast('Сначала подключи браслет'); return; }
@@ -1458,6 +1479,19 @@ function vpOn(dv){
       else if (hi > 0 && lo > 0) measUpdate('bp', `${hi}/${lo}`, [hi, lo], prog >= 100 || prog === 0);
       else measUpdate('bp', `Замеряю… ${prog}%`);
       break; }
+    case 0x87: {
+      if (b.length < 9) break;
+      const st = b[3], prog = b[4], t = (b[5] | (b[6] << 8)) / 10;
+      if (st === 252 || st === 0xFC) measUpdate('temp', 'Надень браслет плотнее');
+      else if (t >= 30 && t <= 43) measUpdate('temp', prog && prog < 100 ? `Замеряю… ${prog}%` : `${t.toFixed(1)} °C`, Math.round(t*10)/10, !prog || prog >= 100);
+      else measUpdate('temp', `Замеряю… ${prog || 0}%`);
+      break; }
+    case 0x93:
+      ecgOn(b);
+      break;
+    case 0xD9:
+      hrvOn(b);
+      break;
     case 0xE0:
       sleepOn(b);
       break;
@@ -1470,6 +1504,154 @@ function vpOn(dv){
       break;
   }
 }
+
+// ---- ВСР с браслета: запрос D9 posLo posHi day; ответы D9 по 20 байт:
+// b1-2 номер пакета, b3-4 всего (LE), b5 день, b6 час, b7 мин, b8 ВСР браслета, b9..b18 — RR-интервалы (×10 мс), b19 — служебный
+const HRVR = { busy:false, queue:[], day:0, t:null, log:0, map:null };
+function hrvStart(days){
+  if (HRVR.busy || !VP.ready) return;
+  HRVR.queue = days.slice(); hrvNext();
+}
+function hrvNext(){
+  clearTimeout(HRVR.t);
+  if (HRVR.map) hrvSave();
+  if (!HRVR.queue.length || !VP.ready){ HRVR.busy = false; render(); return; }
+  HRVR.busy = true; HRVR.day = HRVR.queue.shift(); HRVR.map = new Map();
+  vpSend([0xD9, 1, 0, HRVR.day]);
+  HRVR.t = setTimeout(hrvNext, 10000);
+}
+const rmssd = rr => { const a = rr.filter(x => x >= 300 && x <= 2000); let s = 0, n = 0;
+  for (let i = 1; i < a.length; i++){ const d = a[i] - a[i-1]; if (Math.abs(d) < 300){ s += d*d; n++; } }
+  return n >= 3 ? Math.round(Math.sqrt(s / n)) : null; };
+function hrvOn(b){
+  if (!HRVR.busy) return;
+  for (let o = 0; o + 20 <= b.length; o += 20){
+    const p = b.slice(o, o + 20); if (p[0] !== 0xD9) continue;
+    if (HRVR.log < 3){ HRVR.log++; rawLog('ВСР: ' + Array.from(p).map(x => x.toString(16).padStart(2,'0')).join(' ')); }
+    const cur = p[1] | (p[2] << 8), tot = p[3] | (p[4] << 8), h = p[6], mi = p[7];
+    if (tot && h < 24 && mi < 60){
+      const rr = Array.from(p.slice(9, 19)).map(x => x * 10), v = rmssd(rr) ?? (p[8] > 0 && p[8] < 250 ? p[8] : null);
+      if (v != null && v >= 5 && v <= 250){ const m = Math.floor((h*60 + mi) / 5) * 5, a = HRVR.map.get(m) || []; a.push(v); HRVR.map.set(m, a); }
+    }
+    if (!tot || cur >= tot){ clearTimeout(HRVR.t); HRVR.t = setTimeout(hrvNext, 300); return; }
+  }
+  clearTimeout(HRVR.t); HRVR.t = setTimeout(hrvNext, 6000);
+}
+function hrvSave(){
+  const m = HRVR.map; HRVR.map = null;
+  if (!m || !m.size){ rawLog(`ВСР ${keyOff(HRVR.day)}: нет данных`); return; }
+  const key = keyOff(HRVR.day), r = dayRec(key); r.samples = r.samples || {};
+  const old = new Map((r.samples.hrv || []).map(x => [x[0], x]));
+  m.forEach((a, k) => old.set(k, [k, Math.round(a.reduce((s, x) => s + x, 0) / a.length)]));
+  r.samples.hrv = [...old.values()].sort((a, b) => a[0] - b[0]);
+  rawLog(`ВСР ${key}: точек ${m.size}`); saveDay(key);
+}
+
+// ---- ЭКГ: старт 93 01 01 01, стоп 93 01 02 01; ответы 93 01 x b3: 0 — начало (b4-5 частота), 1 — состояние
+// (b4 статус браслета, b5 пульс, b7 ВСР, b10 дыхание, b19 прогресс), 2 — итог (b13 пульс, b14 дыхание, b15 ВСР, b16-17 QT),
+// 3 — не получилось, 4 — готово. Кривая — notify F0020002: отсчёты по 3 байта (BE, со знаком) с 1-го байта.
+const ECG = { on:false, t0:0, text:'', st:null, res:null, wave:[], sub:false, freq:250, timer:null, log:0 };
+async function ecgWaveSub(){
+  if (ECG.sub || !BT.dev || !BT.dev.gatt.connected) return;
+  try{
+    const sv = await BT.dev.gatt.getPrimaryService(VP.svc2), c = await sv.getCharacteristic(VP.nt2);
+    onEvt(c, 'characteristicvaluechanged', e => ecgWave(e.target.value));
+    await c.startNotifications(); ECG.sub = true; rawLog('ЭКГ: канал кривой открыт');
+  }catch(e){ rawLog('ЭКГ: канал кривой недоступен — ' + (e.message || e)); }
+}
+function ecgWave(dv){
+  if (!ECG.on) return;
+  const b = new Uint8Array(dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength));
+  if (ECG.log < 3){ ECG.log++; rawLog('ЭКГ кривая: ' + Array.from(b.slice(0, 24)).map(x => x.toString(16).padStart(2,'0')).join(' ') + ` (${b.length} б)`); }
+  if (b[0] === 0x80 || b[0] === 0x82 || b[0] === 0x83 || b[0] === 0x84) return;   // это свет PPG, не ЭКГ
+  const n = Math.floor((b.length - 5) / 3);
+  for (let i = 0; i < n; i++){
+    let v = (b[1+i*3] << 16) | (b[2+i*3] << 8) | b[3+i*3];
+    if (v === 0xFFFFFF || v === 0x808080 || v === 0x020202) continue;
+    if (v & 0x800000) v -= 0x1000000;
+    ECG.wave.push(v);
+  }
+  if (ECG.wave.length > 20000) ECG.wave.splice(0, ECG.wave.length - 20000);
+  ecgDrawQueued();
+}
+let ecgRaf = 0;
+function ecgDrawQueued(){ if (ecgRaf) return; ecgRaf = requestAnimationFrame(() => { ecgRaf = 0; if (view() === 'ecg') ecgDraw($('eWave'), ECG.wave.slice(-Math.round(ECG.freq * 4))); }); }
+// рисует кривую: убирает дрейф (вычитает скользящее среднее), масштабирует под высоту
+function ecgDraw(el, w){
+  if (!el) return;
+  const W = 340, H = 150;
+  let g = '';
+  for (let x = 0; x <= W; x += 17) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" style="stroke:var(--line)" stroke-width="${x % 85 ? .5 : 1}"/>`;
+  for (let y = 0; y <= H; y += 15) g += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" style="stroke:var(--line)" stroke-width="${y % 75 ? .5 : 1}"/>`;
+  if (w && w.length > 10){
+    const k = Math.max(3, Math.round(w.length / 40)), pre = [0]; w.forEach(v => pre.push(pre[pre.length-1] + v));
+    const f = w.map((v, i) => { const a = Math.max(0, i-k), b = Math.min(w.length, i+k+1); return v - (pre[b] - pre[a]) / (b - a); });
+    const sorted = f.map(Math.abs).sort((a, b) => a - b), amp = sorted[Math.floor(sorted.length * 0.98)] || 1;
+    const step = Math.max(1, Math.floor(f.length / 680));
+    let d = ''; for (let i = 0; i < f.length; i += step){ const x = i / (f.length - 1) * W, y = H/2 - clamp(f[i] / amp, -1.2, 1.2) * H * 0.4; d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)} `; }
+    g += `<path d="${d}" fill="none" style="stroke:var(--r)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  } else g += `<text x="${W/2}" y="${H/2+4}" text-anchor="middle" style="fill:var(--dim)" font-size="12" font-family="Inter,system-ui">${ECG.on ? 'Жду сигнал…' : 'Кривая появится во время записи'}</text>`;
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" style="background:var(--card2);border-radius:12px">${g}</svg>`;
+}
+async function ecgStart(){
+  if (!VP.ready){ toast('Сначала подключи браслет'); return; }
+  if (VP.meas) measStop(false);
+  Object.assign(ECG, { on:true, t0:Date.now(), text:'Коснись пальцем кнопки на браслете', st:null, res:null, wave:[], log:0 });
+  renderEcg();
+  await ecgWaveSub();
+  vpSend(pad20([0x93, 1, 1, 1]));
+  clearTimeout(ECG.timer); ECG.timer = setTimeout(() => ecgStop(true), 75000);
+}
+function ecgStop(save){
+  if (!ECG.on) return;
+  clearTimeout(ECG.timer); ECG.on = false;
+  vpSend(pad20([0x93, 1, 2, 1]));
+  const R = ECG.res || (ECG.st && ECG.st.hr ? ECG.st : null);
+  if (save && R && R.hr >= 30 && R.hr <= 210){
+    const now = new Date(), min = now.getHours()*60 + now.getMinutes(), r = dayRec(); r.samples = r.samples || {};
+    const w = ECG.wave.slice(-Math.round(ECG.freq * 30)), step = Math.max(1, Math.floor(w.length / 1500));
+    const ws = []; for (let i = 0; i < w.length; i += step) ws.push(w[i]);
+    (r.ecg = r.ecg || []).push({ min, hr:R.hr, hrv:R.hrv || null, qt:R.qt || null, br:R.br || null, dur:Math.round((Date.now() - ECG.t0) / 1000), w:ws });
+    if (r.ecg.length > 10) r.ecg.splice(0, r.ecg.length - 10);
+    (r.samples.hr = r.samples.hr || []).push([min, R.hr]); r.samples.hr.sort((a, b) => a[0] - b[0]);
+    if (R.hrv >= 5 && R.hrv <= 250){ (r.samples.hrv = r.samples.hrv || []).push([min, R.hrv]); r.samples.hrv.sort((a, b) => a[0] - b[0]); }
+    saveDay(); toast('ЭКГ сохранена');
+  } else if (save) toast('Запись не получилась — держи палец на кнопке и не двигайся');
+  render();
+}
+function ecgOn(b){
+  if (b.length < 4 || b[1] !== 1) return;
+  const t = b[3];
+  if (t === 0){ const f = b.length >= 8 ? (b[6] | (b[7] << 8)) || (b[4] | (b[5] << 8)) : 0; if (f >= 100 && f <= 1000) ECG.freq = f; ECG.text = 'Запись идёт — не двигайся'; }
+  else if (t === 1 && b.length >= 20){
+    const s = b[4];
+    if (s === 0xFC) ECG.text = 'Надень браслет плотнее';
+    else if (s === 0xFD) ECG.text = 'Браслет заряжается';
+    else if (s === 0xEF) ECG.text = 'Мало заряда';
+    else if (s === 0xFF || s === 1) ECG.text = 'Браслет занят другим замером';
+    else { ECG.st = { hr:b[5], hrv:b[7], br:b[10], prog:b[19] }; ECG.text = b[5] ? `Запись идёт · ${b[19] || 0}%` : 'Коснись пальцем кнопки на браслете'; }
+  }
+  else if (t === 2 && b.length >= 20){ ECG.res = { hr:b[13], br:b[14], hrv:b[15], qt:b[16] | (b[17] << 8) }; }
+  else if (t === 4){ ecgStop(true); return; }
+  else if (t === 3){ ECG.text = 'Не получилось'; ecgStop(true); return; }
+  if (view() === 'ecg') renderEcg();
+}
+function lastEcg(){ for (const k of Object.keys(days).sort().reverse()){ const e = days[k].ecg; if (e && e.length) return { key:k, e:e[e.length-1] }; } return null; }
+function renderEcg(){
+  const live = ECG.on, R = live ? (ECG.res || ECG.st) : null, L = lastEcg();
+  const show = live ? R : L && L.e;
+  $('eStatus').textContent = live ? ECG.text : L ? `Последняя запись · ${L.key === todayKey() ? 'сегодня' : fmtD(L.key)} в ${hm(L.e.min)}` : 'Записей пока нет';
+  if (live) ecgDraw($('eWave'), ECG.wave.slice(-Math.round(ECG.freq * 4))); else ecgDraw($('eWave'), L ? L.e.w : null);
+  const cell = (v, u, n) => `<div><b>${v != null && v > 0 ? v : '—'}</b><span>${n}${u ? ', ' + u : ''}</span></div>`;
+  $('eStats').innerHTML = cell(show && show.hr, 'уд/мин', 'Пульс') + cell(show && show.hrv, 'мс', 'ВСР') + cell(show && show.qt, 'мс', 'QT');
+  $('eBtn').textContent = live ? 'Остановить' : 'Записать ЭКГ';
+  $('eBtn').className = live ? 'btn ghost' : 'btn';
+  $('eBtn').disabled = !VP.ready && !live;
+  $('eHint').textContent = VP.ready ? 'Сядь, положи руку на стол и коснись пальцем другой руки кнопки на браслете. Запись — около 30 секунд.' : 'Подключи браслет на вкладке «Устройство».';
+  const list = []; Object.keys(days).sort().reverse().forEach(k => (days[k].ecg || []).slice().reverse().forEach(e => list.push([k, e])));
+  $('eList').innerHTML = list.length ? list.slice(0, 10).map(([k, e]) => `<div class="row"><span class="l">${k === todayKey() ? 'Сегодня' : fmtD(k)}, ${hm(e.min)}</span><span class="r"><span style="color:${ZCOL[zone('rhr', e.hr)] || 'var(--text)'}">${e.hr}</span><small>уд/мин${e.hrv ? ` · ВСР ${e.hrv}` : ''}</small></span></div>`).join('') : '<div class="empty">Здесь появятся твои записи</div>';
+}
+$('eBtn').onclick = () => ECG.on ? ecgStop(true) : ecgStart();
 // ---- История браслета: записи каждые 5 минут (запрос DF, ответы DF) ----
 // Пакет-заголовок: [DF, idxLo, idxHi, 0, …, b10 = длина записи, b13 = размер пакета]; пакеты данных с тем же idx несут байты записи с 4-го;
 // конец — idx = FF FF. Запись — набор полей «метка, длина, значение»: B1 время, B2 шаги, B4 пульс, B5 пульс (запасной),
@@ -1540,6 +1722,8 @@ function histParse(day, pkts){
     }
     if (f[0xB1] && f[0xB1].length >= 4) min = f[0xB1][2] * 60 + f[0xB1][3];
     if (min == null || min >= 1440) continue;
+    if (f[0xB7] && f[0xB7].some((v, i) => i > 0 && v !== 0xFF) && (HIST.b7n = (HIST.b7n || 0) + 1) <= 4)
+      rawLog(`B7 ${key} ${min}: ` + f[0xB7].map(x => x.toString(16).padStart(2, '0')).join(' '));
     const okHr = a => (a || []).filter(v => v >= 30 && v <= 210);
     const hrs = okHr(f[0xB4]).length ? okHr(f[0xB4]) : okHr(f[0xB5]);
     if (hrs.length){ maps.hr.set(min, [min, Math.round(hrs.reduce((s,v) => s+v, 0) / hrs.length)]); added++; }
@@ -1562,11 +1746,11 @@ function histParse(day, pkts){
 const SLP = { busy:false, queue:[], day:0, pkts:[], t:null };
 function sleepStart(days){
   if (SLP.busy || !VP.ready) return;
-  SLP.queue = days.slice(); sleepNext();
+  SLP.queue = days.slice(); SLP.days = days.slice(); sleepNext();
 }
 function sleepNext(){
   clearTimeout(SLP.t);
-  if (!SLP.queue.length || !VP.ready){ SLP.busy = false; render(); return; }
+  if (!SLP.queue.length || !VP.ready){ SLP.busy = false; render(); if (VP.ready) hrvStart(SLP.days || [0]); return; }
   SLP.busy = true; SLP.day = SLP.queue.shift(); SLP.pkts = [];
   vpSend([0xE0, SLP.day]);
   SLP.t = setTimeout(sleepFinish, 8000);
@@ -1627,9 +1811,9 @@ function vpFind(){
 }
 function measureHTML(only){
   if (!VP.ready) return '';
-  const m = VP.meas, keys = only ? [only] : ['hr','spo2','bp'];
+  const m = VP.meas, keys = only ? [only] : ['hr','spo2','bp','temp'];
   if (m && keys.includes(m.k)) return `<div class="card" style="background:var(--card2);margin:12px 0 0;text-align:center"><div class="kick">${MEAS[m.k].name}</div><div class="big">${esc(m.text)}</div><button class="btn ghost" data-meas-stop style="margin-top:10px">Остановить</button></div>`;
-  return `<div class="btns">${keys.map(k => `<button class="btn ${only ? '' : 'ghost'}" data-meas="${k}">${only ? 'Замерить сейчас' : MEAS[k].name}</button>`).join('')}</div>`;
+  return `<div class="btns" style="flex-wrap:wrap">${keys.map(k => `<button class="btn ${only ? '' : 'ghost'}" data-meas="${k}" style="${only ? '' : 'flex:1 1 40%'}">${only ? 'Замерить сейчас' : MEAS[k].name}</button>`).join('')}${only ? '' : '<button class="btn ghost" data-go="ecg" style="flex:1 1 40%">ЭКГ</button>'}</div>`;
 }
 function bindMeasure(root){
   qa('[data-meas]', root).forEach(x => x.onclick = () => measStart(x.dataset.meas));
@@ -1638,7 +1822,7 @@ function bindMeasure(root){
 function renderMeasure(){
   const v = view(); if (v !== 'device' && v !== 'metric') return;
   if ($('dvMeas')){ $('dvMeas').innerHTML = measureHTML(); bindMeasure($('dvMeas')); }
-  if ($('mMeasure')){ const k = { hr:'hr', spo2:'spo2', bp:'bp' }[mKey]; $('mMeasure').innerHTML = (k && view() === 'metric') ? measureHTML(k) : ''; bindMeasure($('mMeasure')); }
+  if ($('mMeasure')){ const k = { hr:'hr', spo2:'spo2', bp:'bp', temp:'temp' }[mKey]; $('mMeasure').innerHTML = view() !== 'metric' ? '' : k ? measureHTML(k) : (mKey === 'hrv' && VP.ready) ? '<div class="btns"><button class="btn" data-go="ecg">Замерить через ЭКГ</button></div>' : ''; bindMeasure($('mMeasure')); }
 }
 // Быстрое подключение: только канал команд (F008) и шаги (FEE7/FEA1)
 function onEvt(t, type, fn){ const k = '_pulse_' + type; if (t[k]) t.removeEventListener(type, t[k]); t[k] = fn; if (fn) t.addEventListener(type, fn); }
@@ -1686,7 +1870,7 @@ async function discoverAll(g){
     }
   }
 }
-const APP_VER = '29.11-6';
+const APP_VER = '29.11-8';
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
 function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
@@ -1787,14 +1971,14 @@ function renderDevice(){
   const hr = lastOf(d => dayVal(d,'rhr')); $('dvScreen').textContent = BT.hr || (hr ? hr.v : '—');
   $('dvSensors').innerHTML = SENSORS.map(s => { const l = lastOf(s.f), z = l ? s.z(l.v) : null;
     return `<div class="row" data-go="${s.go}" style="cursor:pointer"><span class="l">${s.n}</span><span class="r">${l ? `<span style="color:${z ? ZCOL[z] : 'var(--text)'}">${esc(s.fmt(l.v))}</span><small>${agoText(l.date)}</small>` : '<small>нет данных</small>'}</span></div>`; }).join('')
-    + `<div class="row"><span class="l">ЭКГ</span><span class="r"><small>после сканирования</small></span></div>`
+    + (() => { const le = lastEcg(); return `<div class="row" data-go="ecg" style="cursor:pointer"><span class="l">ЭКГ</span><span class="r">${le ? `<span>${le.e.hr}</span><small>${agoText(le.key)}</small>` : '<small>записать</small>'}</span></div>`; })()
     + `<div class="row" style="justify-content:flex-start;gap:14px;font-size:12px;color:var(--mute)"><span><span class="dot" style="background:var(--g)"></span> идеально</span><span><span class="dot" style="background:var(--y)"></span> удовлетворительно</span><span><span class="dot" style="background:var(--r)"></span> плохо</span></div>`;
   if (document.activeElement !== $('dvNameIn')) $('dvNameIn').value = name;
 }
 $('dvNameSave').onclick = () => { const v = $('dvNameIn').value.trim().slice(0,16) || 'Loop'; dev().name = v; saveS(); render(); toast('Название сохранено'); };
 
 // ================= роутер =================
-const TITLES = { home:'Сегодня', food:'Питание', alarm:'Будильник', train:'Тренировки', sleep:'Сон', device:'Устройство', morning:'Утренний ввод', metric:'', setup:'Мои данные', prefs:'Профиль' };
+const TITLES = { home:'Сегодня', food:'Питание', alarm:'Будильник', train:'Тренировки', sleep:'Сон', device:'Устройство', morning:'Утренний ввод', metric:'', setup:'Мои данные', prefs:'Профиль', ecg:'ЭКГ' };
 const MAIN = ['home','alarm','train','sleep','device'];
 let lastMain = 'home';
 const view = () => { const v = (location.hash || '#home').slice(1); if (/^m-/.test(v) && METRICS[v.slice(2)]) return 'metric'; return TITLES[v] != null ? v : 'home'; };
@@ -1821,6 +2005,7 @@ function renderNow(){
   else if (v === 'device') renderDevice();
   else if (v === 'prefs') renderPrefs();
   else if (v === 'metric') renderMetric();
+  else if (v === 'ecg') renderEcg();
 }
 function route(){
   if (loaded && !(S.birth && S.height) && view() !== 'setup'){ location.hash = '#setup'; return; }
