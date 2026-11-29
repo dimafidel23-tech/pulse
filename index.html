@@ -172,6 +172,12 @@ nav svg{width:22px;height:22px}
 .exgroup:first-child{border-top:0}
 .exhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:10px}
 .exhead b{font-size:15px}
+.exdrop{background:var(--card2);border-radius:12px;margin-top:6px;overflow:hidden}
+.exdrop button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:11px 12px;border:0;background:none;color:var(--text);font:14px var(--font);border-top:1px solid var(--line);cursor:pointer}
+.exdrop button:first-child{border-top:0}
+.exdrop small{color:var(--dim)}
+.chip.on{background:var(--text);color:var(--bg)}
+.chip .del{margin-left:6px;color:var(--dim)}
 .linkbtn{background:none;border:0;color:var(--strain);font:600 13px var(--font);cursor:pointer;padding:4px 0;white-space:nowrap}
 .hint{font-size:13px;color:var(--strain);margin-top:8px;min-height:18px}
 .livebig{text-align:center;font:700 42px var(--display);letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:6px 0 2px}
@@ -289,9 +295,20 @@ nav svg{width:22px;height:22px}
     </div>
 
     <div class="card">
-      <h3>Подход</h3>
-      <div class="grid" style="grid-template-columns:1fr;margin-top:6px"><input id="gEx" list="exList" placeholder="Упражнение" autocomplete="off"></div>
-      <datalist id="exList"></datalist>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Подход</h3><button class="linkbtn" id="gLibBtn">Все упражнения</button></div>
+      <div class="kick" id="gSugT" style="margin-top:6px"></div>
+      <div class="chips" id="gSug" style="margin-top:4px"></div>
+      <div id="gLib" hidden>
+        <div class="chips" id="libGroups"></div>
+        <div class="chips" id="libList"></div>
+        <div class="grid" style="grid-template-columns:1fr 1fr 52px;margin-top:12px">
+          <input id="cxName" placeholder="Своё упражнение" maxlength="60" autocomplete="off">
+          <select id="cxGroup" aria-label="Часть тела"></select>
+          <button class="btn sm" id="cxAdd" aria-label="Добавить в библиотеку" style="font-size:22px;padding:0">+</button>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr;margin-top:10px"><input id="gEx" placeholder="Упражнение" autocomplete="off"></div>
+      <div class="exdrop" id="exDrop" hidden></div>
       <div class="grid" style="grid-template-columns:1fr 1fr 52px">
         <input id="gW" type="number" step="0.5" inputmode="decimal" placeholder="вес, кг">
         <input id="gR" type="number" inputmode="numeric" placeholder="повторы">
@@ -1026,8 +1043,47 @@ $('mfAdd').onclick = () => {
 
 // ================= ТРЕНИРОВКИ =================
 const WO_TYPES = ['Зал','Бег','Ходьба','Велосипед','Плавание','Футбол','Бокс','Единоборства','Другое'];
-const EXERCISES = ['Присед','Жим лёжа','Становая тяга','Жим стоя','Тяга в наклоне','Подтягивания','Отжимания','Отжимания на брусьях','Выпады','Румынская тяга','Тяга верхнего блока','Жим ногами','Сгибания на бицепс','Разгибания на трицепс','Махи гантелями','Планка'];
 $('woType').innerHTML = $('liveType').innerHTML = WO_TYPES.map(t=>`<option>${t}</option>`).join('');
+const EXLIB = {
+  'Грудь':   ['Жим лёжа','Жим лёжа на наклонной','Жим гантелей лёжа','Жим гантелей на наклонной','Разводка гантелей','Сведение в кроссовере','Бабочка','Жим в тренажёре на грудь','Отжимания','Отжимания на брусьях','Пуловер'],
+  'Спина':   ['Подтягивания','Тяга верхнего блока','Тяга в наклоне','Тяга гантели в наклоне','Тяга горизонтального блока','Тяга Т-грифа','Становая тяга','Тяга в тренажёре','Гиперэкстензия','Шраги','Пуловер на блоке'],
+  'Ноги':    ['Присед','Фронтальный присед','Жим ногами','Гакк-присед','Выпады','Болгарские выпады','Румынская тяга','Разгибания ног','Сгибания ног','Подъём на носки','Зашагивания на тумбу'],
+  'Ягодицы': ['Ягодичный мост','Хип-траст','Сумо-присед','Отведение ноги в кроссовере','Разведение ног в тренажёре','Обратная гиперэкстензия'],
+  'Плечи':   ['Жим стоя','Жим гантелей сидя','Арнольд-жим','Махи гантелями','Махи вперёд','Махи в наклоне','Тяга к подбородку','Обратная бабочка','Тяга каната к лицу'],
+  'Руки':    ['Сгибания на бицепс','Сгибания с гантелями','Молотки','Концентрированные сгибания','Сгибания на скамье Скотта','Разгибания на трицепс','Французский жим','Жим узким хватом','Разгибания из-за головы','Отжимания от скамьи'],
+  'Пресс':   ['Планка','Скручивания','Подъём ног в висе','Велосипед','Русские скручивания','Боковая планка','Ролик для пресса','Скручивания на блоке'],
+  'Кардио':  ['Берпи','Скакалка','Махи гирей','Прыжки на тумбу','Альпинист','Гребной тренажёр']
+};
+const EXGROUPS = Object.keys(EXLIB);
+const customEx = () => (S.exCustom = S.exCustom || []);
+function exGroup(name){
+  const k = String(name).toLowerCase();
+  for (const g of EXGROUPS) if (EXLIB[g].some(x => x.toLowerCase() === k)) return g;
+  const c = customEx().find(x => x.n.toLowerCase() === k); return c ? c.g : null;
+}
+const libOf = g => [...EXLIB[g], ...customEx().filter(x => x.g === g).map(x => x.n)];
+const EXERCISES = EXGROUPS.flatMap(g => EXLIB[g]);
+const allExNames = () => [...EXERCISES, ...customEx().map(x => x.n)];
+// Что предложить: если сегодня уже есть подходы — ещё упражнения на ту же часть тела;
+// иначе — часть тела, которую дольше всех не тренировал (из тех, что тренируешь), упражнения — сначала знакомые
+function exSuggest(){
+  const sets = allSets(), today = (tdy().gym || []).map(s => s.ex), doneLow = new Set(today.map(x => String(x).toLowerCase()));
+  const lastByGroup = {}, count = {};
+  sets.forEach(s => { const g = exGroup(s.ex); count[s.ex] = (count[s.ex] || 0) + 1; if (g && s.date !== todayKey() && (!lastByGroup[g] || s.date > lastByGroup[g])) lastByGroup[g] = s.date; });
+  let group, why;
+  const todayGroup = today.length ? exGroup(today[today.length - 1]) : null;
+  if (todayGroup){ group = todayGroup; why = `Ещё на ${group.toLowerCase()}`; }
+  else {
+    const trained = EXGROUPS.filter(g => g !== 'Кардио' && lastByGroup[g]), untouched = EXGROUPS.filter(g => g !== 'Кардио' && !lastByGroup[g]);
+    if (trained.length){ group = trained.sort((a, b) => lastByGroup[a] < lastByGroup[b] ? -1 : 1)[0];
+      const dd = Math.round((new Date(todayKey()+'T12:00') - new Date(lastByGroup[group]+'T12:00')) / 864e5);
+      why = `${group} — не тренировал ${dd} дн.`;
+      if (untouched.length && dd < 3){ group = untouched[0]; why = `${group} — давно не было`; } }
+    else { group = untouched[0] || 'Грудь'; why = group; }
+  }
+  const list = libOf(group).filter(x => !doneLow.has(x.toLowerCase())).sort((a, b) => (count[b] || 0) - (count[a] || 0)).slice(0, 5);
+  return { group, why, list };
+}
 const e1rm = (w, r) => w ? w*(1+r/30) : r;
 function allSets(){ const out = []; DL.forEach(d => (d.gym||[]).forEach(s => out.push({ ...s, date:d.date }))); return out; }
 function lastSetOf(ex){
@@ -1040,10 +1096,46 @@ function showExHint(prefill){
   if (!last){ $('gHint').textContent = ex.trim() ? 'Новое упражнение' : ''; return; }
   const s = last.sets[last.sets.length-1];
   $('gHint').textContent = (last.date === todayKey() ? 'Сегодня: ' : `В прошлый раз (${fmtD(last.date)}): `) + last.sets.map(x => (x.w ? x.w+'×' : '') + x.r).join(', ');
-  if (prefill){ $('gW').value = s.w || ''; $('gR').value = s.r || ''; }
+  let w = s.w || 0, r = s.r || 0;
+  if (last.date !== todayKey() && last.sets.every(x => x.r >= 12) && w){ w = w + 2.5; r = 8; $('gHint').textContent += ` · пора добавить: ${w}×${r}`; }
+  if (prefill){ $('gW').value = w || ''; $('gR').value = r || ''; }
 }
+function pickEx(name){ $('gEx').value = name; $('exDrop').hidden = true; showExHint(true); }
+function exDrop(){
+  const q = $('gEx').value.trim().toLowerCase(), el = $('exDrop');
+  if (!q){ el.hidden = true; return; }
+  const names = [...new Set([...allSets().map(x => x.ex).reverse(), ...allExNames()])].filter(n => String(n).toLowerCase().includes(q));
+  const exact = names.some(n => String(n).toLowerCase() === q);
+  el.innerHTML = names.slice(0, 6).map(n => `<button data-pick="${esc(n)}">${esc(n)}<small>${esc(exGroup(n) || '')}</small></button>`).join('')
+    + (exact ? '' : `<button data-addlib="1">+ Добавить «${esc($('gEx').value.trim())}» в библиотеку</button>`);
+  el.hidden = false;
+  qa('[data-pick]', el).forEach(b => b.onpointerdown = e => { e.preventDefault(); pickEx(b.dataset.pick); });
+  qa('[data-addlib]', el).forEach(b => b.onpointerdown = e => { e.preventDefault(); openLib(); $('cxName').value = $('gEx').value.trim(); el.hidden = true; });
+}
+let libGroup = 'Грудь';
+function openLib(){ $('gLib').hidden = false; $('gLibBtn').textContent = 'Скрыть'; renderLib(); }
+function renderLib(){
+  $('libGroups').innerHTML = EXGROUPS.map(g => `<button class="chip ${g === libGroup ? 'on' : ''}" data-lg="${esc(g)}">${esc(g)}</button>`).join('');
+  const cust = new Set(customEx().filter(x => x.g === libGroup).map(x => x.n));
+  $('libList').innerHTML = libOf(libGroup).map(n => `<button class="chip" data-lp="${esc(n)}">${esc(n)}${cust.has(n) ? `<span class="del" data-ldel="${esc(n)}" aria-label="Удалить">×</span>` : ''}</button>`).join('');
+  qa('[data-lg]').forEach(b => b.onclick = () => { libGroup = b.dataset.lg; renderLib(); });
+  qa('[data-lp]').forEach(b => b.onclick = e => {
+    if (e.target.dataset.ldel){ S.exCustom = customEx().filter(x => x.n !== e.target.dataset.ldel); saveS(); renderLib(); render(); return; }
+    pickEx(b.dataset.lp); });
+  if (!$('cxGroup').options.length) $('cxGroup').innerHTML = EXGROUPS.map(g => `<option>${esc(g)}</option>`).join('');
+  $('cxGroup').value = libGroup;
+}
+$('gLibBtn').onclick = () => { if ($('gLib').hidden) openLib(); else { $('gLib').hidden = true; $('gLibBtn').textContent = 'Все упражнения'; } };
+$('cxAdd').onclick = () => {
+  const n = $('cxName').value.trim().slice(0, 60), g = $('cxGroup').value;
+  if (!n){ toast('Напиши название'); return; }
+  if (exGroup(n)){ toast('Такое уже есть'); pickEx(allExNames().find(x => x.toLowerCase() === n.toLowerCase()) || n); return; }
+  customEx().push({ n, g }); saveS(); libGroup = g; $('cxName').value = ''; renderLib(); pickEx(n); render(); toast('Добавлено в библиотеку');
+};
+$('gEx').addEventListener('focus', exDrop);
+$('gEx').addEventListener('blur', () => setTimeout(() => $('exDrop').hidden = true, 150));
 $('gEx').addEventListener('change', () => showExHint(true));
-$('gEx').addEventListener('input', () => showExHint(qa('#exList option').some(o => o.value === $('gEx').value)));
+$('gEx').addEventListener('input', () => { exDrop(); showExHint(false); });
 function addSet(ex, w, r){
   const before = allSets().filter(s => String(s.ex).toLowerCase() === ex.toLowerCase());
   const prevBest = before.length ? Math.max(...before.map(s=>e1rm(s.w,s.r))) : 0;
@@ -1058,8 +1150,11 @@ $('gAdd').onclick = () => {
   addSet(known || ex, w, r);
 };
 function renderTrain(){
-  const sets = allSets(), names = [...new Set([...sets.map(s=>s.ex).reverse(), ...EXERCISES])];
-  $('exList').innerHTML = names.map(e=>`<option value="${esc(e)}">`).join('');
+  const sets = allSets(), sg = exSuggest(), recNow = recovery(currentIdx());
+  $('gSugT').textContent = 'Предлагаю · ' + sg.why + (recNow != null && recNow < 34 ? ' · восстановление низкое, вес полегче' : '');
+  $('gSug').innerHTML = sg.list.map(n => { const l = lastSetOf(n), s = l && l.sets[l.sets.length-1]; return `<button class="chip" data-sug="${esc(n)}">${esc(n)}${s ? `<small>${s.w ? s.w+'×' : ''}${s.r}</small>` : ''}</button>`; }).join('');
+  qa('[data-sug]').forEach(b => b.onclick = () => pickEx(b.dataset.sug));
+  if (!$('gLib').hidden) renderLib();
   const t = tdy(), g = t.gym || [];
   if (!g.length) $('todaySets').innerHTML = '<div class="empty">Подходов пока нет</div>';
   else {
@@ -1884,7 +1979,7 @@ async function discoverAll(g){
     }
   }
 }
-const APP_VER = '29.11-9';
+const APP_VER = '29.11-10';
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
 function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
