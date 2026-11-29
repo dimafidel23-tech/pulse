@@ -172,10 +172,9 @@ nav svg{width:22px;height:22px}
 .exgroup:first-child{border-top:0}
 .exhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:10px}
 .exhead b{font-size:15px}
-.exdrop{background:var(--card2);border-radius:12px;margin-top:6px;overflow:hidden}
-.exdrop button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:11px 12px;border:0;background:none;color:var(--text);font:14px var(--font);border-top:1px solid var(--line);cursor:pointer}
-.exdrop button:first-child{border-top:0}
-.exdrop small{color:var(--dim)}
+.exsep{height:1px;background:var(--line);margin:12px 0}
+.exsel{font:600 15px var(--font);margin-top:14px;min-height:20px}
+.chip.add{background:none;border:1px dashed var(--dim);color:var(--mute)}
 .chip.on{background:var(--text);color:var(--bg)}
 .chip .del{margin-left:6px;color:var(--dim)}
 .linkbtn{background:none;border:0;color:var(--strain);font:600 13px var(--font);cursor:pointer;padding:4px 0;white-space:nowrap}
@@ -295,20 +294,17 @@ nav svg{width:22px;height:22px}
     </div>
 
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Подход</h3><button class="linkbtn" id="gLibBtn">Все упражнения</button></div>
-      <div class="kick" id="gSugT" style="margin-top:6px"></div>
-      <div class="chips" id="gSug" style="margin-top:4px"></div>
-      <div id="gLib" hidden>
-        <div class="chips" id="libGroups"></div>
-        <div class="chips" id="libList"></div>
-        <div class="grid" style="grid-template-columns:1fr 1fr 52px;margin-top:12px">
-          <input id="cxName" placeholder="Своё упражнение" maxlength="60" autocomplete="off">
-          <select id="cxGroup" aria-label="Часть тела"></select>
-          <button class="btn sm" id="cxAdd" aria-label="Добавить в библиотеку" style="font-size:22px;padding:0">+</button>
-        </div>
+      <h3>Подход</h3>
+      <div class="kick" id="gSugT" style="margin-top:4px"></div>
+      <div class="chips" id="libGroups" style="margin-top:4px"></div>
+      <div class="exsep"></div>
+      <div class="chips" id="libList" style="margin-top:0"></div>
+      <div class="grid" id="cxRow" hidden style="grid-template-columns:1fr 52px;margin-top:10px">
+        <input id="cxName" placeholder="Название" maxlength="60" autocomplete="off">
+        <button class="btn sm" id="cxAdd" aria-label="Добавить" style="font-size:22px;padding:0">+</button>
       </div>
-      <div class="grid" style="grid-template-columns:1fr;margin-top:10px"><input id="gEx" placeholder="Упражнение" autocomplete="off"></div>
-      <div class="exdrop" id="exDrop" hidden></div>
+      <input type="hidden" id="gEx">
+      <div class="exsel" id="gSel"></div>
       <div class="grid" style="grid-template-columns:1fr 1fr 52px">
         <input id="gW" type="number" step="0.5" inputmode="decimal" placeholder="вес, кг">
         <input id="gR" type="number" inputmode="numeric" placeholder="повторы">
@@ -1093,49 +1089,43 @@ function lastSetOf(ex){
 }
 function showExHint(prefill){
   const ex = $('gEx').value, last = lastSetOf(ex);
-  if (!last){ $('gHint').textContent = ex.trim() ? 'Новое упражнение' : ''; return; }
+  if (!last){ $('gHint').textContent = ex.trim() ? 'Новое упражнение' : ''; if (prefill){ $('gW').value = ''; $('gR').value = ''; } return; }
   const s = last.sets[last.sets.length-1];
   $('gHint').textContent = (last.date === todayKey() ? 'Сегодня: ' : `В прошлый раз (${fmtD(last.date)}): `) + last.sets.map(x => (x.w ? x.w+'×' : '') + x.r).join(', ');
   let w = s.w || 0, r = s.r || 0;
   if (last.date !== todayKey() && last.sets.every(x => x.r >= 12) && w){ w = w + 2.5; r = 8; $('gHint').textContent += ` · пора добавить: ${w}×${r}`; }
   if (prefill){ $('gW').value = w || ''; $('gR').value = r || ''; }
 }
-function pickEx(name){ $('gEx').value = name; $('exDrop').hidden = true; showExHint(true); }
-function exDrop(){
-  const q = $('gEx').value.trim().toLowerCase(), el = $('exDrop');
-  if (!q){ el.hidden = true; return; }
-  const names = [...new Set([...allSets().map(x => x.ex).reverse(), ...allExNames()])].filter(n => String(n).toLowerCase().includes(q));
-  const exact = names.some(n => String(n).toLowerCase() === q);
-  el.innerHTML = names.slice(0, 6).map(n => `<button data-pick="${esc(n)}">${esc(n)}<small>${esc(exGroup(n) || '')}</small></button>`).join('')
-    + (exact ? '' : `<button data-addlib="1">+ Добавить «${esc($('gEx').value.trim())}» в библиотеку</button>`);
-  el.hidden = false;
-  qa('[data-pick]', el).forEach(b => b.onpointerdown = e => { e.preventDefault(); pickEx(b.dataset.pick); });
-  qa('[data-addlib]', el).forEach(b => b.onpointerdown = e => { e.preventDefault(); openLib(); $('cxName').value = $('gEx').value.trim(); el.hidden = true; });
-}
-let libGroup = 'Грудь';
-function openLib(){ $('gLib').hidden = false; $('gLibBtn').textContent = 'Скрыть'; renderLib(); }
-function renderLib(){
+// выбор: группа (сама подставляется предложенная) → упражнение → вес/повторы
+let libGroup = null, libAuto = true;
+function pickEx(name){ $('gEx').value = name; showExHint(true); renderPick(); }
+function renderPick(){
+  const sg = exSuggest(), recNow = recovery(currentIdx());
+  if (libAuto || !libGroup) libGroup = sg.group;
+  $('gSugT').textContent = (libGroup === sg.group ? 'Предлагаю · ' + sg.why : 'Мышцы') + (recNow != null && recNow < 34 ? ' · восстановление низкое, вес полегче' : '');
   $('libGroups').innerHTML = EXGROUPS.map(g => `<button class="chip ${g === libGroup ? 'on' : ''}" data-lg="${esc(g)}">${esc(g)}</button>`).join('');
-  const cust = new Set(customEx().filter(x => x.g === libGroup).map(x => x.n));
-  $('libList').innerHTML = libOf(libGroup).map(n => `<button class="chip" data-lp="${esc(n)}">${esc(n)}${cust.has(n) ? `<span class="del" data-ldel="${esc(n)}" aria-label="Удалить">×</span>` : ''}</button>`).join('');
-  qa('[data-lg]').forEach(b => b.onclick = () => { libGroup = b.dataset.lg; renderLib(); });
+  const sel = $('gEx').value, cust = new Set(customEx().filter(x => x.g === libGroup).map(x => x.n));
+  const count = {}; allSets().forEach(x => count[x.ex] = (count[x.ex] || 0) + 1);
+  const done = new Set((tdy().gym || []).map(x => String(x.ex).toLowerCase()));
+  const list = libOf(libGroup).slice().sort((a, b) => (done.has(a.toLowerCase()) - done.has(b.toLowerCase())) || ((count[b] || 0) - (count[a] || 0)));
+  $('libList').innerHTML = list.map(n => { const l = lastSetOf(n), st = l && l.sets[l.sets.length-1];
+    return `<button class="chip ${n === sel ? 'on' : ''}" data-lp="${esc(n)}">${esc(n)}${st ? `<small>${st.w ? st.w+'×' : ''}${st.r}</small>` : ''}${cust.has(n) ? `<span class="del" data-ldel="${esc(n)}" aria-label="Удалить">×</span>` : ''}</button>`; }).join('')
+    + '<button class="chip add" id="cxOpen">+ своё</button>';
+  $('gSel').textContent = sel ? sel : 'Выбери упражнение';
+  $('gSel').style.color = sel ? 'var(--text)' : 'var(--dim)';
+  qa('[data-lg]').forEach(b => b.onclick = () => { libGroup = b.dataset.lg; libAuto = false; $('cxRow').hidden = true; renderPick(); });
   qa('[data-lp]').forEach(b => b.onclick = e => {
-    if (e.target.dataset.ldel){ S.exCustom = customEx().filter(x => x.n !== e.target.dataset.ldel); saveS(); renderLib(); render(); return; }
+    if (e.target.dataset.ldel){ S.exCustom = customEx().filter(x => x.n !== e.target.dataset.ldel); saveS(); if ($('gEx').value === e.target.dataset.ldel) $('gEx').value = ''; renderPick(); return; }
     pickEx(b.dataset.lp); });
-  if (!$('cxGroup').options.length) $('cxGroup').innerHTML = EXGROUPS.map(g => `<option>${esc(g)}</option>`).join('');
-  $('cxGroup').value = libGroup;
+  $('cxOpen').onclick = () => { $('cxRow').hidden = false; $('cxName').focus(); };
 }
-$('gLibBtn').onclick = () => { if ($('gLib').hidden) openLib(); else { $('gLib').hidden = true; $('gLibBtn').textContent = 'Все упражнения'; } };
 $('cxAdd').onclick = () => {
-  const n = $('cxName').value.trim().slice(0, 60), g = $('cxGroup').value;
+  const n = $('cxName').value.trim().slice(0, 60), g = libGroup;
   if (!n){ toast('Напиши название'); return; }
-  if (exGroup(n)){ toast('Такое уже есть'); pickEx(allExNames().find(x => x.toLowerCase() === n.toLowerCase()) || n); return; }
-  customEx().push({ n, g }); saveS(); libGroup = g; $('cxName').value = ''; renderLib(); pickEx(n); render(); toast('Добавлено в библиотеку');
+  const have = exGroup(n);
+  if (have){ libGroup = have; libAuto = false; toast('Такое уже есть'); pickEx(allExNames().find(x => x.toLowerCase() === n.toLowerCase()) || n); return; }
+  customEx().push({ n, g }); saveS(); libAuto = false; $('cxName').value = ''; $('cxRow').hidden = true; pickEx(n); toast(`Добавлено в «${g}»`);
 };
-$('gEx').addEventListener('focus', exDrop);
-$('gEx').addEventListener('blur', () => setTimeout(() => $('exDrop').hidden = true, 150));
-$('gEx').addEventListener('change', () => showExHint(true));
-$('gEx').addEventListener('input', () => { exDrop(); showExHint(false); });
 function addSet(ex, w, r){
   const before = allSets().filter(s => String(s.ex).toLowerCase() === ex.toLowerCase());
   const prevBest = before.length ? Math.max(...before.map(s=>e1rm(s.w,s.r))) : 0;
@@ -1145,16 +1135,13 @@ function addSet(ex, w, r){
 }
 $('gAdd').onclick = () => {
   const ex = $('gEx').value.trim().slice(0,60), w = num($('gW').value) || 0, r = Number($('gR').value);
-  if (!ex || !r){ toast('Укажи упражнение и повторы'); return; }
+  if (!ex){ toast('Выбери упражнение'); return; } if (!r){ toast('Укажи повторы'); return; }
   const known = [...new Set(allSets().map(s=>s.ex))].find(x => String(x).toLowerCase() === ex.toLowerCase());
   addSet(known || ex, w, r);
 };
 function renderTrain(){
-  const sets = allSets(), sg = exSuggest(), recNow = recovery(currentIdx());
-  $('gSugT').textContent = 'Предлагаю · ' + sg.why + (recNow != null && recNow < 34 ? ' · восстановление низкое, вес полегче' : '');
-  $('gSug').innerHTML = sg.list.map(n => { const l = lastSetOf(n), s = l && l.sets[l.sets.length-1]; return `<button class="chip" data-sug="${esc(n)}">${esc(n)}${s ? `<small>${s.w ? s.w+'×' : ''}${s.r}</small>` : ''}</button>`; }).join('');
-  qa('[data-sug]').forEach(b => b.onclick = () => pickEx(b.dataset.sug));
-  if (!$('gLib').hidden) renderLib();
+  const sets = allSets();
+  renderPick();
   const t = tdy(), g = t.gym || [];
   if (!g.length) $('todaySets').innerHTML = '<div class="empty">Подходов пока нет</div>';
   else {
@@ -1979,7 +1966,7 @@ async function discoverAll(g){
     }
   }
 }
-const APP_VER = '29.11-10';
+const APP_VER = '29.11-11';
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
 function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
