@@ -58,21 +58,25 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;
 .status .glow{width:10px;height:10px;border-radius:50%;flex:0 0 10px;box-shadow:0 0 12px currentColor;background:currentColor}
 .status b{display:block;font-size:15px}
 .status span{font-size:13px;color:var(--mute)}
-.devtop{display:flex;gap:16px;align-items:center;padding:16px 18px}
+.devtop{display:flex;gap:16px;align-items:center}
 .devtop svg{flex:0 0 92px;width:92px;height:92px}
 .dvst{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin:6px 0 2px}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
-.stile{background:var(--card);border-radius:16px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:118px;min-width:0}
+.stile{background:var(--card);border-radius:16px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stile .top{display:flex;justify-content:space-between;align-items:flex-start}
 .stile .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;margin-bottom:6px}
 .stile .ic svg{width:18px;height:18px}
 .stile .n{font-size:12px;color:var(--mute)}
 .stile .v{font:600 18px/1.2 var(--display);letter-spacing:-.3px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stile small{font-size:11px;color:var(--dim)}
-.stile .mb{margin-top:auto;align-self:stretch;font:600 12px var(--font);padding:8px 10px;border-radius:10px;border:0;background:var(--card2);color:var(--text);cursor:pointer}
-.stile .mb.on{background:color-mix(in srgb,var(--r) 20%,var(--card2))}
+.stile .mb{width:32px;height:32px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--card2);color:var(--text);cursor:pointer}
+.stile .mb svg{width:14px;height:14px}
+.stile .mb.on{background:var(--r);color:#fff}
+.dbtns{display:flex;gap:8px;margin-top:14px}
+.dbtns .btn{padding:11px 8px;font-size:13px}
 .devhero{display:flex;gap:18px;align-items:center;padding:18px;background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--strain) 22%,var(--card)) 0%,var(--card) 60%)}
 .devhero svg{flex:0 0 74px;width:74px;height:auto}
-.devname{font:700 24px/1.1 var(--display);letter-spacing:-.4px}
+.devname{background:none;border:0;color:inherit;padding:0;text-align:left;cursor:pointer;font:700 24px/1.1 var(--display);letter-spacing:-.4px}
 .batt{display:flex;align-items:center;gap:10px;margin-top:12px}
 .battbar{flex:1;height:12px;border-radius:5px;border:1.5px solid var(--dim);padding:2px;position:relative}
 .battbar::after{content:"";position:absolute;right:-5px;top:3px;width:3px;height:5px;border-radius:0 2px 2px 0;background:var(--dim)}
@@ -288,7 +292,6 @@ nav svg{width:22px;height:22px}
       <div id="liveRun" hidden>
         <div class="livebig" id="liveTime">00:00</div>
         <div class="sub" style="text-align:center" id="liveInfo"></div>
-        <div class="grid" style="grid-template-columns:1fr"><input id="liveHr" type="number" inputmode="numeric" placeholder="Средний пульс с браслета (если есть)"></div>
         <div class="btns"><button class="btn ghost" id="liveCancel">Отменить</button><button class="btn" id="liveStop">Завершить</button></div>
       </div>
     </div>
@@ -322,20 +325,14 @@ nav svg{width:22px;height:22px}
       <div class="progress"><i id="tStrainBar" style="background:var(--strain);width:0"></i></div>
       <div class="sub" id="tStrainHint" style="margin-top:8px"></div>
       <div id="woList" style="margin-top:6px"></div>
-      <div class="grid" style="grid-template-columns:1.3fr 1fr 1fr 52px">
-        <select id="woType" aria-label="Вид тренировки"></select>
-        <input id="woMin" type="number" inputmode="numeric" placeholder="мин">
-        <input id="woHr" type="number" inputmode="numeric" placeholder="пульс">
-        <button class="btn sm" id="woAdd" aria-label="Добавить тренировку" style="font-size:22px;padding:0">+</button>
-      </div>
-      <div class="grid" style="grid-template-columns:1fr auto"><input id="stepsIn" type="number" inputmode="numeric" placeholder="Шаги за сегодня"><button class="btn sm ghost" id="stepsSave">Сохранить</button></div>
     </div>
 
-    <h2>Прогресс в упражнении</h2>
+    <div id="progSec">
+    <h2>Прогресс</h2>
     <div class="card"><select id="progEx" aria-label="Упражнение"></select><div style="height:8px"></div><div id="progChart"></div></div>
-
     <h2>Рекорды</h2>
     <div class="list" id="records"></div>
+    </div>
 
     <h2>Вес тела</h2>
     <div class="card">
@@ -435,22 +432,19 @@ nav svg{width:22px;height:22px}
 
   <!-- УСТРОЙСТВО -->
   <section class="view" id="v-device">
-    <div class="card devtop">
-      <svg id="dvRing" viewBox="0 0 120 120" aria-hidden="true"></svg>
-      <div style="flex:1;min-width:0">
-        <div class="devname" id="dvName">Loop</div>
-        <div class="dvst" id="dvState"></div>
-        <div class="sub" id="dvBatT"></div>
-      </div>
-    </div>
-    <h2>Показатели</h2>
-    <div class="sgrid" id="dvSensors"></div>
-    <h2>Подключение</h2>
-    <div class="card" id="dvConn"></div>
     <div class="card">
-      <h3>Название</h3>
-      <div class="grid" style="grid-template-columns:1fr auto"><input id="dvNameIn" maxlength="16" placeholder="Loop"><button class="btn sm" id="dvNameSave">Сохранить</button></div>
+      <div class="devtop">
+        <svg id="dvRing" viewBox="0 0 120 120" aria-hidden="true"></svg>
+        <div style="flex:1;min-width:0">
+          <button class="devname" id="dvName" aria-label="Переименовать">Loop</button>
+          <div class="dvst" id="dvState"></div>
+          <div class="sub" id="dvBatT"></div>
+        </div>
+      </div>
+      <div class="grid" id="dvRen" hidden style="grid-template-columns:1fr auto;margin-top:12px"><input id="dvNameIn" maxlength="16" placeholder="Loop"><button class="btn sm" id="dvNameSave">Готово</button></div>
+      <div id="dvConn"></div>
     </div>
+    <div class="sgrid" id="dvSensors" style="margin-top:14px"></div>
   </section>
 
   <!-- НАСТРОЙКИ -->
@@ -1039,7 +1033,7 @@ $('mfAdd').onclick = () => {
 
 // ================= ТРЕНИРОВКИ =================
 const WO_TYPES = ['Зал','Бег','Ходьба','Велосипед','Плавание','Футбол','Бокс','Единоборства','Другое'];
-$('woType').innerHTML = $('liveType').innerHTML = WO_TYPES.map(t=>`<option>${t}</option>`).join('');
+$('liveType').innerHTML = WO_TYPES.map(t=>`<option>${t}</option>`).join('');
 const EXLIB = {
   'Грудь':   ['Жим лёжа','Жим лёжа на наклонной','Жим гантелей лёжа','Жим гантелей на наклонной','Разводка гантелей','Сведение в кроссовере','Бабочка','Жим в тренажёре на грудь','Отжимания','Отжимания на брусьях','Пуловер'],
   'Спина':   ['Подтягивания','Тяга верхнего блока','Тяга в наклоне','Тяга гантели в наклоне','Тяга горизонтального блока','Тяга Т-грифа','Становая тяга','Тяга в тренажёре','Гиперэкстензия','Шраги','Пуловер на блоке'],
@@ -1142,6 +1136,7 @@ $('gAdd').onclick = () => {
 function renderTrain(){
   const sets = allSets();
   renderPick();
+  $('progSec').hidden = !sets.length;
   const t = tdy(), g = t.gym || [];
   if (!g.length) $('todaySets').innerHTML = '<div class="empty">Подходов пока нет</div>';
   else {
@@ -1159,7 +1154,6 @@ function renderTrain(){
   const wos = t.workouts || [];
   $('woList').innerHTML = wos.map((w,i) => `<div class="setrow"><span>${esc(w.type)} · ${w.min} мин${w.hr ? ' · '+w.hr+' уд/мин' : ''}</span><button class="x" data-wo="${i}" aria-label="Удалить">×</button></div>`).join('');
   qa('[data-wo]').forEach(b => b.onclick = () => { dayRec().workouts.splice(+b.dataset.wo, 1); saveDay(); render(); });
-  if (document.activeElement !== $('stepsIn')) $('stepsIn').value = t.steps ?? '';
   const used = [...new Set(sets.map(s=>s.ex))], cur = $('progEx').value;
   $('progEx').innerHTML = used.length ? used.map(e=>`<option ${e===cur?'selected':''}>${esc(e)}</option>`).join('') : '<option>—</option>';
   const ex = $('progEx').value, byDay = {};
@@ -1174,13 +1168,6 @@ function renderTrain(){
   renderLive();
 }
 $('progEx').onchange = render;
-$('woAdd').onclick = () => {
-  const min = Number($('woMin').value), hr = Number($('woHr').value) || null;
-  if (!min){ toast('Укажи минуты'); return; }
-  dayRec().workouts.push({ type:$('woType').value, min, hr }); $('woMin').value = ''; $('woHr').value = '';
-  saveDay(); render(); toast('Тренировка добавлена');
-};
-$('stepsSave').onclick = () => { const v = Number($('stepsIn').value); dayRec().steps = v || null; saveDay(); render(); toast('Шаги сохранены'); };
 $('bwSave').onclick = () => { const v = num($('bwIn').value); if (!v || v < 25 || v > 300){ toast('Проверь вес'); return; } dayRec().weight = v; saveDay(); render(); toast('Вес сохранён'); };
 
 // таймер тренировки: время старта хранится в настройках — переживёт закрытие приложения
@@ -1203,7 +1190,7 @@ $('liveStop').onclick = () => {
   const min = r0((Date.now()-L.t0)/60000);
   S.live = null; saveS();
   if (min < 1){ renderLive(); toast('Меньше минуты — не сохраняю'); return; }
-  const hr = Number($('liveHr').value) || (BT.liveN > 30 ? r0(BT.liveSum/BT.liveN) : null); $('liveHr').value = '';
+  const hr = BT.liveN > 30 ? r0(BT.liveSum/BT.liveN) : null;
   dayRec().workouts.push({ type:L.type, min, hr }); saveDay(); render();
   toast(`Сохранено: ${min} мин`);
 };
@@ -2030,20 +2017,14 @@ function renderConn(){
   const el = $('dvConn');
   if (!HAS_BT){
     el.innerHTML = IN_CLAUDE
-      ? `<div style="display:flex;align-items:center;gap:8px;font-weight:600"><span class="dot" style="background:var(--y);box-shadow:0 0 8px var(--y)"></span>Синхронизация вручную</div><div class="sub" style="margin-top:6px">Внутри приложения Claude телефон не даёт доступ к Bluetooth. Для автоподключения открой Pulse в Bluefy: dimafidel23-tech.github.io/pulse</div>`
-      : `<div style="display:flex;align-items:center;gap:8px;font-weight:600"><span class="dot" style="background:var(--dim)"></span>Bluetooth недоступен</div><div class="sub" style="margin-top:6px">На iPhone открой Pulse в бесплатном браузере <b>Bluefy</b> — там браслет подключается.</div>`;
+      ? '<div class="sub" style="margin-top:12px">Bluetooth работает только в Bluefy</div>'
+      : '<div class="sub" style="margin-top:12px">Открой Pulse в Bluefy, чтобы подключить браслет</div>';
     return;
   }
-  const st = BT.connected ? ['var(--g)', 'Подключён' + (BT.dev && BT.dev.name ? ' · ' + esc(BT.dev.name) : '')] : BT.busy ? ['var(--y)', 'Подключаюсь…'] : ['var(--dim)', 'Не подключён'];
-  const syncT = dev().syncAt ? new Date(dev().syncAt).toTimeString().slice(0,5) : null;
-  const txt = BT.connected
-    ? (HIST.busy ? `Синхронизация… ${HIST.done + 1}/${HIST.total}` : VP.ready ? (syncT ? `Синхронизировано в ${syncT}` : 'Синхронизировано') : 'Подключение…')
-    : 'Закрой G Band и нажми «Подключить»';
-  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;font-weight:600"><span class="dot" style="background:${st[0]};box-shadow:0 0 8px ${st[0]}"></span>${st[1]}</div>
-    <div class="sub" style="margin-top:6px">${txt}</div>
-    <div class="btns">${BT.connected ? '<button class="btn ghost" id="btOff">Отключить</button>' : `<button class="btn" id="btOn" ${BT.busy?'disabled':''}>Подключить браслет</button>`}${RAW.lines.length ? '<button class="btn ghost" id="btRep" style="flex:0 0 auto;width:auto;padding:14px 16px">Отчёт</button>' : ''}</div>
-    ${VP.ready ? '<button class="btn ghost" id="btFind" style="margin-top:8px">Найти браслет (вибрация)</button>' : ''}
-    <textarea id="btRepBox" readonly hidden style="height:120px;font:11px ui-monospace,monospace;margin-top:10px" aria-label="Отчёт"></textarea>`;
+  el.innerHTML = (BT.connected
+      ? `<div class="dbtns">${VP.ready ? '<button class="btn ghost" id="btFind">Найти</button>' : ''}${RAW.lines.length ? '<button class="btn ghost" id="btRep">Отчёт</button>' : ''}<button class="btn ghost" id="btOff">Отключить</button></div>`
+      : `<div class="dbtns"><button class="btn" id="btOn" ${BT.busy ? 'disabled' : ''}>Подключить</button>${RAW.lines.length ? '<button class="btn ghost" id="btRep" style="flex:0 0 auto;width:auto;padding:11px 16px">Отчёт</button>' : ''}</div>`)
+    + `<textarea id="btRepBox" readonly hidden style="height:120px;font:11px ui-monospace,monospace;margin-top:10px" aria-label="Отчёт"></textarea>`;
   if ($('btOn')) $('btOn').onclick = () => btConnect(true);
   if ($('btOff')) $('btOff').onclick = () => { userOff = true; try{ BT.dev.gatt.disconnect(); }catch(e){} if (BT.connected) onBtDisc(); };
   if ($('btFind')) $('btFind').onclick = vpFind;
@@ -2054,17 +2035,18 @@ function renderConn(){
     catch(e){ const b = $('btRepBox'); b.value = t; b.hidden = false; b.focus(); b.select(); toast('Выдели текст и скопируй'); }
   };
 }
+const MB_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>', MB_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 function renderSensors(){
   const el = $('dvSensors'); if (!el) return;
   const m = VP.meas;
-  const tile = (go, ic, c, n, val, col, sub, btn) => `<div class="stile" data-go="${go}">${icon(ic, c)}<div class="n">${n}</div><div class="v" style="color:${col}">${val}</div><small>${sub}</small>${btn}</div>`;
+  const tile = (go, ic, c, n, val, col, sub, btn) => `<div class="stile" data-go="${go}"><div class="top">${icon(ic, c)}${btn}</div><div class="n">${n}</div><div class="v" style="color:${col}">${val}</div><small>${sub}</small></div>`;
   el.innerHTML = SENSORS.map(x => {
     const l = lastOf(x.f), z = l ? x.z(l.v) : null, live = m && m.k === x.meas;
-    const btn = !x.meas || !VP.ready ? '' : live ? '<button class="mb on" data-meas-stop>Стоп</button>' : `<button class="mb" data-meas="${x.meas}">Замерить</button>`;
+    const btn = !x.meas || !VP.ready ? '' : live ? `<button class="mb on" data-meas-stop aria-label="Остановить">${MB_STOP}</button>` : `<button class="mb" data-meas="${x.meas}" aria-label="Замерить">${MB_PLAY}</button>`;
     return tile(x.go, x.ic, x.c, x.n, live ? (m.val != null ? esc(Array.isArray(m.val) ? m.val.join('/') : String(m.val)) : '…') : l ? esc(x.fmt(l.v)) : '—',
       live ? 'var(--text)' : z ? ZCOL[z] : 'var(--text)', live ? esc(m.text) : l ? agoText(l.date) : 'нет данных', btn);
   }).join('') + (() => { const le = lastEcg();
-    return tile('ecg', 'ecg', 'var(--r)', 'ЭКГ', le ? le.e.hr + ' уд/мин' : '—', 'var(--text)', le ? agoText(le.key) : 'нет записей', VP.ready ? '<button class="mb" data-go="ecg">Записать</button>' : ''); })();
+    return tile('ecg', 'ecg', 'var(--r)', 'ЭКГ', le ? le.e.hr + ' уд/мин' : '—', 'var(--text)', le ? agoText(le.key) : 'нет записей', VP.ready ? `<button class="mb" data-go="ecg" aria-label="Записать ЭКГ">${MB_PLAY}</button>` : ''); })();
   qa('[data-meas]', el).forEach(b => b.onclick = e => { e.stopPropagation(); measStart(b.dataset.meas); });
   qa('[data-meas-stop]', el).forEach(b => b.onclick = e => { e.stopPropagation(); measStop(true); });
 }
@@ -2074,13 +2056,14 @@ function renderDevice(){
   $('dvName').textContent = name;
   const bc = batColor(b);
   ring($('dvRing'), (b ?? 0)/100, bc, bc, b == null ? '—' : b + '%', 'заряд', { sw:10 });
-  const st = BT.connected ? ['var(--g)', 'Подключён'] : BT.busy ? ['var(--y)', 'Подключаюсь…'] : ['var(--dim)', 'Не подключён'];
+  const syncT = D.syncAt ? new Date(D.syncAt).toTimeString().slice(0,5) : null;
+  const st = BT.connected ? ['var(--g)', HIST.busy ? `Синхронизация ${HIST.done + 1}/${HIST.total}` : VP.ready ? 'Подключён' + (syncT ? ` · ${syncT}` : '') : 'Подключаюсь…'] : BT.busy ? ['var(--y)', 'Подключаюсь…'] : ['var(--dim)', 'Не подключён'];
   $('dvState').innerHTML = `<span class="dot" style="background:${st[0]};box-shadow:0 0 8px ${st[0]}"></span>${st[1]}`;
   $('dvBatT').textContent = b != null ? `хватит на ≈ ${Math.max(0, Math.floor(b/drainRate()))} дн.` + (BT.connected ? '' : ` · ${agoText(keyOf(D.batteryAt))}`) : '';
   renderSensors();
-  if (document.activeElement !== $('dvNameIn')) $('dvNameIn').value = name;
 }
-$('dvNameSave').onclick = () => { const v = $('dvNameIn').value.trim().slice(0,16) || 'Loop'; dev().name = v; saveS(); render(); toast('Название сохранено'); };
+$('dvName').onclick = () => { $('dvRen').hidden = !$('dvRen').hidden; if (!$('dvRen').hidden){ $('dvNameIn').value = devName(); $('dvNameIn').focus(); } };
+$('dvNameSave').onclick = () => { const v = $('dvNameIn').value.trim().slice(0,16) || 'Loop'; dev().name = v; saveS(); $('dvRen').hidden = true; render(); };
 
 // ================= роутер =================
 const TITLES = { home:'Сегодня', food:'Питание', alarm:'Будильник', train:'Тренировки', sleep:'Сон', device:'Устройство', morning:'Утренний ввод', metric:'', setup:'Мои данные', prefs:'Профиль', ecg:'ЭКГ' };
