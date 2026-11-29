@@ -1687,7 +1687,8 @@ async function discoverAll(g){
     }
   }
 }
-function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
+const APP_VER = '29.11-4';
+function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
 function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
 function onHr(v){
@@ -1720,7 +1721,9 @@ async function btConnect(pick){
     VP.ch = null; VP.ready = false;
     if (!(await fastDiscover(g))) await discoverAll(g);
     if (!VP.ch) rawLog('Канал команд F0080003 не найден');
-    if (VP.ch){ await vpLogin(); clearInterval(BT.batPoll); BT.batPoll = setInterval(() => { if (BT.connected && VP.ready) vpBattery(); }, 10*60000); }
+    if (VP.ch){ await vpLogin();
+      clearTimeout(VP.loginT); VP.loginT = setTimeout(() => { if (BT.connected && !VP.ready){ rawLog('Браслет молчит — повторяю вход'); vpLogin();
+        VP.loginT = setTimeout(() => { if (BT.connected && !VP.ready){ rawLog('Нет ответа на вход'); toast('Браслет не отвечает — закрой G Band полностью и подключись снова'); } }, 5000); } }, 4000); clearInterval(BT.batPoll); BT.batPoll = setInterval(() => { if (BT.connected && VP.ready) vpBattery(); }, 10*60000); }
     toast('Браслет подключён');
   }catch(e){
     BT.connected = false;
