@@ -1340,7 +1340,7 @@ const shortU = u => { const m = String(u).match(/^0000([0-9a-f]{4})-0000-1000-80
 const uuidStr = x => typeof x === 'number' ? '0000' + x.toString(16).padStart(4,'0') + '-0000-1000-8000-00805f9b34fb' : x;
 async function pickDev(){
   // В списке показываем только браслет (имя в эфире — VITRO); если не найдётся — обычный список
-  const svc = BT_SERVICES.map(uuidStr), names = [...new Set(['VITRO', dev().btName].filter(Boolean))];
+  const svc = [VP.svc, uuidStr(0xfee7), ...BT_SERVICES.map(uuidStr)], names = [...new Set(['VITRO', dev().btName].filter(Boolean))];
   const tries = [
     { filters: names.map(n => ({ namePrefix: n })), optionalServices: svc },
     { acceptAllDevices: true, optionalServices: svc },
@@ -1418,7 +1418,7 @@ function vpOn(dv){
       if (b.length >= 4){
         VP.ready = b[3] === 1 || b[3] === 6;
         rawLog('Пароль: ' + (VP.ready ? 'принят' : 'не принят'));
-        if (VP.ready){ vpBattery(); setTimeout(alSyncAll, 400); setTimeout(() => histStart([2, 1, 0]), 1200); } else toast('Браслет не принял пароль');
+        if (VP.ready){ vpBattery(); setTimeout(alSyncAll, 400); setTimeout(() => histStart(syncDays()), 900); } else toast('Браслет не принял пароль');
         render();
       }
       break;
@@ -1474,6 +1474,12 @@ function vpOn(dv){
 // Пакет-заголовок: [DF, idxLo, idxHi, 0, …, b10 = длина записи, b13 = размер пакета]; пакеты данных с тем же idx несут байты записи с 4-го;
 // конец — idx = FF FF. Запись — набор полей «метка, длина, значение»: B1 время, B2 шаги, B4 пульс, B5 пульс (запасной),
 // B8 давление, B9 кислород, C1 стресс, C3 температура.
+// какие дни загружать: при первом подключении — 3 дня, потом только то, что прошло с прошлой синхронизации
+function syncDays(){
+  const last = dev().syncAt; if (!last) return [2, 1, 0];
+  const k = keyOf(last);
+  return k === todayKey() ? [0] : k === keyOff(1) ? [1, 0] : [2, 1, 0];
+}
 const HIST = { busy:false, queue:[], day:0, pkts:[], t:null, done:0, total:0, last:null };
 function histStart(days){
   if (HIST.busy || !VP.ready) return;
@@ -1483,8 +1489,9 @@ function histStart(days){
 function histNext(){
   clearTimeout(HIST.t);
   if (!HIST.queue.length || !VP.ready){
+    const sd = HIST.total >= 3 ? [0, 1, 2] : HIST.total === 2 ? [0, 1] : [0];
     HIST.busy = false; HIST.last = Date.now(); dev().syncAt = HIST.last; saveS(); render();
-    sleepStart([0, 1, 2]);
+    sleepStart(sd);
     return;
   }
   HIST.busy = true; HIST.day = HIST.queue.shift(); HIST.pkts = [];
@@ -1635,6 +1642,26 @@ function renderMeasure(){
   if ($('dvMeas')){ $('dvMeas').innerHTML = measureHTML(); bindMeasure($('dvMeas')); }
   if ($('mMeasure')){ const k = { hr:'hr', spo2:'spo2', bp:'bp' }[mKey]; $('mMeasure').innerHTML = (k && view() === 'metric') ? measureHTML(k) : ''; bindMeasure($('mMeasure')); }
 }
+// Быстрое подключение: только канал команд (F008) и шаги (FEE7/FEA1)
+async function fastDiscover(g){
+  try{
+    const s8 = await g.getPrimaryService(VP.svc);
+    const nt = await s8.getCharacteristic(VP.nt);
+    VP.ch = await s8.getCharacteristic(VP.wr);
+    nt.oncharacteristicvaluechanged = e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY f008: ${hexOf(v)}`); vpOn(v); };
+    await nt.startNotifications();
+    RAW.svc = 1; rawLog('Быстрое подключение: канал команд открыт');
+  }catch(e){ rawLog('Быстрое подключение не удалось: ' + (e.message || e)); VP.ch = null; return false; }
+  try{
+    const sw = await g.getPrimaryService(uuidStr(0xfee7)), st = await sw.getCharacteristic(uuidStr(0xfea1));
+    st.oncharacteristicvaluechanged = e => onSteps(e.target.value);
+    try{ await st.startNotifications(); }catch(e){}
+    try{ onSteps(await st.readValue()); }catch(e){}
+    clearInterval(BT.stepPoll); BT.stepPoll = setInterval(async () => { if (!BT.connected) return clearInterval(BT.stepPoll); try{ onSteps(await st.readValue()); }catch(e){} }, 60000);
+    RAW.svc = 2;
+  }catch(e){ rawLog('Шаги: ' + (e.message || e)); }
+  return true;
+}
 async function discoverAll(g){
   let svcs = [];
   try{ svcs = await g.getPrimaryServices(); }catch(e){ rawLog('Сервисы недоступны: ' + e.message); }
@@ -1690,18 +1717,8 @@ async function btConnect(pick){
     const g = await d.gatt.connect();
     BT.connected = true;
     Object.assign(dev(), { btId: d.id, btName: d.name || '' });
-    try{
-      const ch = await (await g.getPrimaryService('battery_service')).getCharacteristic('battery_level');
-      const setBat = v => { Object.assign(dev(), { battery: v, batteryAt: Date.now() }); saveS(); render(); };
-      setBat((await ch.readValue()).getUint8(0));
-      try{ ch.oncharacteristicvaluechanged = e => setBat(e.target.value.getUint8(0)); await ch.startNotifications(); }catch(e){}
-    }catch(e){ saveS(); }
-    try{
-      const ch = await (await g.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
-      ch.oncharacteristicvaluechanged = e => onHr(e.target.value); await ch.startNotifications(); BT.hasHr = true;
-    }catch(e){ BT.hasHr = false; }
     VP.ch = null; VP.ready = false;
-    await discoverAll(g);
+    if (!(await fastDiscover(g))) await discoverAll(g);
     if (!VP.ch) rawLog('Канал команд F0080003 не найден');
     if (VP.ch){ await vpLogin(); clearInterval(BT.batPoll); BT.batPoll = setInterval(() => { if (BT.connected && VP.ready) vpBattery(); }, 10*60000); }
     toast('Браслет подключён');
