@@ -112,6 +112,10 @@ h2{font-size:13px;font-weight:600;color:var(--mute);margin:22px 4px 10px}
 .tile .v{font:600 20px var(--display);letter-spacing:-.4px;margin-top:4px;font-variant-numeric:tabular-nums}
 .tile .s{font-size:12px;color:var(--mute);margin-top:2px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tip{display:flex;gap:12px;align-items:center;width:100%;border:0;color:inherit;text-align:left;font-family:inherit;cursor:pointer;margin-bottom:8px}
+.tip b{display:block;font-weight:600;font-size:15px}.tip span:not(.dot){font-size:13px;color:var(--mute)}
+.tip .dot{flex:0 0 8px}
+.tip div{flex:1;text-align:left}
 .vt{background:var(--card);border-radius:14px;padding:11px 12px;cursor:pointer;border:0;color:inherit;text-align:left;font-family:inherit}
 .vt .l{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vt .v{font:600 16px var(--display);margin-top:5px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
@@ -233,12 +237,8 @@ nav svg{width:22px;height:22px}
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--sleep)" stroke-width="1.8" aria-hidden="true" style="flex:0 0 22px"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></svg>
       <div><div style="font-weight:600" id="bedTitle"></div><div class="sub" id="bedText"></div></div>
     </div>
-    <h2>Показатели</h2>
-    <div class="three" id="vitals"></div>
-    <button class="card" data-go="ecg" id="ecgCard" style="display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;border:0;color:inherit;text-align:left;font-family:inherit;cursor:pointer">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--r)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 22px"><path d="M2 12h4l2-5 4 10 2-5h8"/></svg>
-      <div style="flex:1"><div style="font-weight:600">ЭКГ</div><div class="sub" id="ecgSub">Записать</div></div><span style="color:var(--dim);font-size:20px">›</span>
-    </button>
+    <h2 id="tipsH">Советы</h2>
+    <div id="tips"></div>
   </section>
 
   <!-- ПИТАНИЕ -->
@@ -596,7 +596,7 @@ function dayVal(d, k){
     case 'rhr': if (d.rhr != null) return d.rhr; if (s.hr && s.hr.length >= 6){ const v = s.hr.map(x=>x[1]).sort((a,b)=>a-b); return r0(v[Math.floor(v.length*0.1)]); } return null;
     case 'bp': if (d.bp) return d.bp; if (s.bp && s.bp.length){ const l = s.bp[s.bp.length-1]; return [l[1], l[2]]; } return null;
     case 'steps': if (d.steps != null) return d.steps; if (s.steps && s.steps.length) return s.steps.reduce((a,x)=>a+x[1],0); return null;
-    default: if (d[k] != null) return d[k]; if (s[k] && s[k].length){ const a = avg(s[k].map(x=>x[1])); return k==='temp' ? Math.round(a*10)/10 : r0(a); } return null;
+    default: if (d[k] != null) return d[k]; if (s[k] && s[k].length){ const xs = s[k].map(x=>x[1]).filter(x => k !== 'hrv' || x >= 10); if (!xs.length) return null; const a = avg(xs); return k==='temp' ? Math.round(a*10)/10 : r0(a); } return null;
   }
 }
 function sleepMin(d){ if (d && d.sleepSrc === 'band' && d.sleepTotal) return d.sleepTotal; const b = toMin(d && d.bed), w = toMin(d && d.wake); if (b==null || w==null) return null; let m = w-b; if (m <= 0) m += 1440; return m; }
@@ -762,6 +762,20 @@ function bedPlan(st){
   const need = needBase() + r0(st*4) + np.debt;
   return { wake, need, debt: np.debt, bed: wake - need - 15 };
 }
+function tips(d, sp){
+  const out = [], add = (go, z, t, a) => out.push({ go, z, t, a });
+  const v = k => dayVal(d, k);
+  const rhr = v('rhr'), hrv = v('hrv'), spo2 = v('spo2'), bp = v('bp'), temp = v('temp'), st = v('stress');
+  let z;
+  if ((z = zone('rhr', rhr)) && z !== 'g') rhr > 75 ? add('m-hr', z, `Пульс в покое ${rhr}`, 'Больше отдыха и воды, без кофе вечером') : add('m-hr', z, `Пульс в покое ${rhr}`, 'Если есть слабость или головокружение — к врачу');
+  if ((z = zone('hrv', hrv)) && z !== 'g') add('m-hrv', z, `ВСР ${hrv} мс`, 'Организм устал: тренировка полегче, сон подольше');
+  if ((z = zone('spo2', spo2)) && z !== 'g') add('m-spo2', z, `Кислород ${spo2}%`, 'Перемерь в покое. Если повторяется — к врачу');
+  if ((z = zone('bp', bp)) && z !== 'g') bp[0] >= 130 || bp[1] >= 85 ? add('m-bp', z, `Давление ${bp.join('/')}`, 'Меньше соли и кофе, перемерь тонометром') : add('m-bp', z, `Давление ${bp.join('/')}`, 'Пей воду, вставай плавно');
+  if ((z = zone('temp', temp)) && z !== 'g') temp > 37.2 ? add('m-temp', z, `Температура ${temp.toFixed(1)}`, 'Возможно, начинается простуда — отдохни') : add('m-temp', z, `Температура ${temp.toFixed(1)}`, 'Перемерь: браслет мог сидеть свободно');
+  if ((z = zone('stress', st)) && z !== 'g') add('m-stress', z, `Стресс ${st}`, '5 минут медленного дыхания или прогулка');
+  if (sp != null && sp < 85) add('sleep', sp >= 70 ? 'y' : 'r', `Сон ${sp}% от нормы`, 'Ляг сегодня пораньше');
+  return out.sort((a, b) => (a.z === 'r' ? 0 : 1) - (b.z === 'r' ? 0 : 1));
+}
 function renderHome(){
   const idx = currentIdx(), d = DL[idx], rec = recovery(idx), t = tdy(), st = strainOf(t), tg = target(rec);
   $('date').textContent = new Date(todayKey()+'T12:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
@@ -776,9 +790,9 @@ function renderHome(){
   $('illText').textContent = ill.length >= 2 ? `Возможно, организм с чем-то борется: ${ill.join(', ')}. Снизь нагрузку, больше спи и пей воды.` : '';
   const b = bedPlan(st);
   $('bedTitle').textContent = `Ложись в ${hm(b.bed)}`; $('bedText').textContent = `чтобы встать в ${hm(b.wake)} выспавшимся`;
-  $('vitals').innerHTML = VITALS.map(k => { const M = METRICS[k], v = dayVal(d, M.daily), zz = zone(M.daily, v);
-    return `<button class="vt" data-go="m-${k}"><div class="l">${M.short}</div><div class="v" style="color:${zz ? ZCOL[zz] : 'var(--text)'}">${fmtVal(M.daily, v)}</div></button>`; }).join('');
-  const le = lastEcg(); $('ecgSub').textContent = le ? `${le.e.hr} уд/мин · ${le.key === todayKey() ? 'сегодня' : fmtD(le.key)} в ${hm(le.e.min)}` : 'Записать';
+  const tp = tips(d, sp);
+  $('tipsH').hidden = !tp.length;
+  $('tips').innerHTML = tp.map(t => `<button class="card tip" data-go="${t.go}"><span class="dot" style="background:${ZCOL[t.z]};box-shadow:0 0 8px ${ZCOL[t.z]}"></span><div><b>${esc(t.t)}</b><span>${esc(t.a)}</span></div></button>`).join('');
 
 }
 
@@ -1614,7 +1628,7 @@ function hrvOn(b){
     const cur = p[1] | (p[2] << 8), tot = p[3] | (p[4] << 8), h = p[6], mi = p[7];
     if (tot && h < 24 && mi < 60){
       const rr = Array.from(p.slice(9, 19)).map(x => x * 10), v = rmssd(rr) ?? (p[8] > 0 && p[8] < 250 ? p[8] : null);
-      if (v != null && v >= 5 && v <= 250){ const m = Math.floor((h*60 + mi) / 5) * 5, a = HRVR.map.get(m) || []; a.push(v); HRVR.map.set(m, a); }
+      if (v != null && v >= 10 && v <= 250){ const m = Math.floor((h*60 + mi) / 5) * 5, a = HRVR.map.get(m) || []; a.push(v); HRVR.map.set(m, a); }
     }
     if (!tot || cur >= tot){ clearTimeout(HRVR.t); HRVR.t = setTimeout(hrvNext, 300); return; }
   }
@@ -1697,7 +1711,7 @@ function ecgStop(save){
     (r.ecg = r.ecg || []).push({ min, hr:R.hr, hrv:R.hrv || null, qt:R.qt || null, br:R.br || null, dur:Math.round((Date.now() - ECG.t0) / 1000), w:ws });
     if (r.ecg.length > 10) r.ecg.splice(0, r.ecg.length - 10);
     (r.samples.hr = r.samples.hr || []).push([min, R.hr]); r.samples.hr.sort((a, b) => a[0] - b[0]);
-    if (R.hrv >= 5 && R.hrv <= 250){ (r.samples.hrv = r.samples.hrv || []).push([min, R.hrv]); r.samples.hrv.sort((a, b) => a[0] - b[0]); }
+    if (R.hrv >= 10 && R.hrv <= 250){ (r.samples.hrv = r.samples.hrv || []).push([min, R.hrv]); r.samples.hrv.sort((a, b) => a[0] - b[0]); }
     saveDay(); toast('ЭКГ сохранена');
   } else if (save) toast('Запись не получилась — держи палец на кнопке и не двигайся');
   render();
