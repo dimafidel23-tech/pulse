@@ -1643,18 +1643,19 @@ function renderMeasure(){
   if ($('mMeasure')){ const k = { hr:'hr', spo2:'spo2', bp:'bp' }[mKey]; $('mMeasure').innerHTML = (k && view() === 'metric') ? measureHTML(k) : ''; bindMeasure($('mMeasure')); }
 }
 // Быстрое подключение: только канал команд (F008) и шаги (FEE7/FEA1)
+function onEvt(t, type, fn){ const k = '_pulse_' + type; if (t[k]) t.removeEventListener(type, t[k]); t[k] = fn; if (fn) t.addEventListener(type, fn); }
 async function fastDiscover(g){
   try{
     const s8 = await g.getPrimaryService(VP.svc);
     const nt = await s8.getCharacteristic(VP.nt);
     VP.ch = await s8.getCharacteristic(VP.wr);
-    nt.oncharacteristicvaluechanged = e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY f008: ${hexOf(v)}`); vpOn(v); };
+    onEvt(nt, 'characteristicvaluechanged', e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY f008: ${hexOf(v)}`); vpOn(v); });
     await nt.startNotifications();
     RAW.svc = 1; rawLog('Быстрое подключение: канал команд открыт');
   }catch(e){ rawLog('Быстрое подключение не удалось: ' + (e.message || e)); VP.ch = null; return false; }
   try{
     const sw = await g.getPrimaryService(uuidStr(0xfee7)), st = await sw.getCharacteristic(uuidStr(0xfea1));
-    st.oncharacteristicvaluechanged = e => onSteps(e.target.value);
+    onEvt(st, 'characteristicvaluechanged', e => onSteps(e.target.value));
     try{ await st.startNotifications(); }catch(e){}
     try{ onSteps(await st.readValue()); }catch(e){}
     clearInterval(BT.stepPoll); BT.stepPoll = setInterval(async () => { if (!BT.connected) return clearInterval(BT.stepPoll); try{ onSteps(await st.readValue()); }catch(e){} }, 60000);
@@ -1680,14 +1681,14 @@ async function discoverAll(g){
       if (su === 'fea1' && pr.read){ clearInterval(BT.stepPoll); BT.stepPoll = setInterval(async () => { if (!BT.connected) return clearInterval(BT.stepPoll); try{ onSteps(await c.readValue()); }catch(e){} }, 60000); }
       if ((pr.notify || pr.indicate) && su !== '2a37' && su !== '2a19'){
         try{
-          c.oncharacteristicvaluechanged = e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY ${shortU(sv.uuid)}/${su}: ${hexOf(v)}`); if (su === 'fea1') onSteps(v); else onVendor(su, v); if (RAW.packets % 5 === 1 && view() === 'device') renderConn(); };
+          onEvt(c, 'characteristicvaluechanged', e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY ${shortU(sv.uuid)}/${su}: ${hexOf(v)}`); if (su === 'fea1') onSteps(v); else onVendor(su, v); if (RAW.packets % 5 === 1 && view() === 'device') renderConn(); });
           await c.startNotifications();
         }catch(e){ rawLog(`  подписка ${su}: ${e.message}`); }
       }
     }
   }
 }
-const APP_VER = '29.11-4';
+const APP_VER = '29.11-5';
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
 function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
@@ -1714,7 +1715,7 @@ async function btConnect(pick){
     let d = BT.dev;
     if (pick || !d) d = await pickDev();
     rawLog('Подключаюсь к ' + (d.name || 'без имени'));
-    BT.dev = d; d.ongattserverdisconnected = onBtDisc;
+    BT.dev = d; onEvt(d, 'gattserverdisconnected', onBtDisc);
     const g = await d.gatt.connect();
     BT.connected = true;
     Object.assign(dev(), { btId: d.id, btName: d.name || '' });
@@ -1742,7 +1743,7 @@ async function btAuto(){
     BT.dev = d;
     if (d.watchAdvertisements && !d.gatt.connected){
       // ждём, пока браслет окажется рядом, и тогда подключаемся
-      d.onadvertisementreceived = () => { d.onadvertisementreceived = null; try{ d.unwatchAdvertisements && d.unwatchAdvertisements(); }catch(e){} if (!BT.connected) btConnect(false); };
+      onEvt(d, 'advertisementreceived', () => { onEvt(d, 'advertisementreceived', null); try{ d.unwatchAdvertisements && d.unwatchAdvertisements(); }catch(e){} if (!BT.connected) btConnect(false); });
       try{ await d.watchAdvertisements(); }catch(e){ await btConnect(false); return; }
       setTimeout(() => { if (!BT.connected && !BT.busy) btConnect(false); }, 4000);
     } else await btConnect(false);
