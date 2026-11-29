@@ -572,7 +572,7 @@ function dayVal(d, k){
     default: if (d[k] != null) return d[k]; if (s[k] && s[k].length){ const a = avg(s[k].map(x=>x[1])); return k==='temp' ? Math.round(a*10)/10 : r0(a); } return null;
   }
 }
-function sleepMin(d){ const b = toMin(d && d.bed), w = toMin(d && d.wake); if (b==null || w==null) return null; let m = w-b; if (m <= 0) m += 1440; return m; }
+function sleepMin(d){ if (d && d.sleepSrc === 'band' && d.sleepTotal) return d.sleepTotal; const b = toMin(d && d.bed), w = toMin(d && d.wake); if (b==null || w==null) return null; let m = w-b; if (m <= 0) m += 1440; return m; }
 const hasData = d => !!d && (dayVal(d,'hrv') != null || dayVal(d,'rhr') != null || sleepMin(d) != null);
 const nightMin = t => { const m = toMin(t); return m==null ? null : (m < 720 ? m+1440 : m); };
 const restHr = () => { for (let i = DL.length-1; i >= 0; i--){ const v = dayVal(DL[i],'rhr'); if (v) return v; } return 62; };
@@ -761,7 +761,7 @@ function renderSleep(){
   ring($('rSleep'), (sp??0)/100, 'var(--sleep)', 'var(--sleep2)', sp==null ? '—' : sp+'%', 'от нормы');
   $('slTitle').textContent = sp==null ? 'Введи, во сколько лёг и встал' : sp>=85 ? 'Выспался' : sp>=70 ? 'Почти норма' : 'Недосып';
   const cons = consistency(idx);
-  $('sleepList').innerHTML = [row('Время сна', fmtH(sm)), row('Отбой → подъём', d && d.bed && d.wake ? `${esc(d.bed)} → ${esc(d.wake)}` : '—'),
+  $('sleepList').innerHTML = [row('Время сна', fmtH(sm)), ...(d && d.sleepSrc === 'band' ? [row('Глубокий', fmtH(d.deep || 0)), row('Лёгкий', fmtH(d.light || 0)), row('Просыпался', (d.wakeCount || 0) + ' раз')] : []), row('Отбой → подъём', d && d.bed && d.wake ? `${esc(d.bed)} → ${esc(d.wake)}` : '—'),
     row('Нужно было', fmtH(np.total)), row('Долг сна', np.debt ? np.debt+' мин' : 'нет'),
     row('Режим', cons==null ? '<small>нужно 2+ дня</small>' : cons+'%', cons==null ? '' : `<small>${cons>=80?'стабильный':cons>=60?'неплохой':'сбитый'}</small>`)].join('');
   const b = bedPlan(strainOf(tdy()));
@@ -1400,7 +1400,7 @@ function measUpdate(k, text, val, done){
   if (done) measStop(true); else renderMeasure();
 }
 function vpOn(dv){
-  const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  const b = new Uint8Array(dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength));
   switch (b[0]){
     case 0xA1:
       if (b.length >= 4){
@@ -1444,6 +1444,9 @@ function vpOn(dv){
       else if (hi > 0 && lo > 0) measUpdate('bp', `${hi}/${lo}`, [hi, lo], prog >= 100 || prog === 0);
       else measUpdate('bp', `Замеряю… ${prog}%`);
       break; }
+    case 0xE0:
+      sleepOn(b);
+      break;
     case 0xDF:
       histOn(b);
       break;
@@ -1467,6 +1470,7 @@ function histNext(){
   clearTimeout(HIST.t);
   if (!HIST.queue.length || !VP.ready){
     HIST.busy = false; HIST.last = Date.now(); dev().syncAt = HIST.last; saveS(); render();
+    sleepStart([0, 1, 2]);
     return;
   }
   HIST.busy = true; HIST.day = HIST.queue.shift(); HIST.pkts = [];
@@ -1531,6 +1535,70 @@ function histParse(day, pkts){
   rawLog(`История ${key}: записей ${recs.length}, с пульсом ${added}`);
   saveDay(key);
 }
+// ---- Сон с браслета («точный сон»): запрос E0 day, ответы E0 (b1 — обратный счёт до 0, b3 — день) ----
+// Байты с 4-го каждого пакета склеиваются; запись: A1, длина (2 байта, BE, вместе с заголовком), затем блоки
+// «метка, длина»: A2 контроль, A3 итоги (≥35 байт), A4/A7 бессонница, A5 кривая (длина 2 байта LE), A6 флаги.
+// A3: [0..3] мес день час мин засыпания, [4..7] — пробуждения, [15] качество, [16] пробуждений,
+// [19..20] глубокий, [21..22] лёгкий, [23..24] прочее, [25..26] всего (минуты, LE).
+const SLP = { busy:false, queue:[], day:0, pkts:[], t:null };
+function sleepStart(days){
+  if (SLP.busy || !VP.ready) return;
+  SLP.queue = days.slice(); sleepNext();
+}
+function sleepNext(){
+  clearTimeout(SLP.t);
+  if (!SLP.queue.length || !VP.ready){ SLP.busy = false; render(); return; }
+  SLP.busy = true; SLP.day = SLP.queue.shift(); SLP.pkts = [];
+  vpSend([0xE0, SLP.day]);
+  SLP.t = setTimeout(sleepFinish, 8000);
+}
+function sleepOn(b){
+  if (!SLP.busy || b.length < 20) return;
+  SLP.pkts.push(b);
+  clearTimeout(SLP.t);
+  if (b[1] === 0) sleepFinish(); else SLP.t = setTimeout(sleepFinish, 5000);
+}
+function sleepFinish(){
+  clearTimeout(SLP.t);
+  try{ sleepParse(SLP.pkts); }catch(e){ rawLog('Сон: ' + (e.message || e)); }
+  sleepNext();
+}
+function sleepParse(pkts){
+  const bytes = [];
+  for (const b of pkts) for (let i = 4; i < b.length; i++) bytes.push(b[i]);
+  const u16le = (a, i) => a[i] | (a[i+1] << 8);
+  let pos = 0, found = 0;
+  while (pos + 3 <= bytes.length){
+    if (bytes[pos] !== 0xA1){ pos++; continue; }
+    const len = (bytes[pos+1] << 8) | bytes[pos+2];
+    const rec = bytes.slice(pos + 3, pos + len);
+    pos += Math.max(len, 3);
+    let q = 0, base = null, curveCompact = false;
+    while (q < rec.length){
+      const tag = rec[q++];
+      if (tag < 0xA2 || tag > 0xA7) break;
+      let L = rec[q++];
+      if (tag === 0xA5){ L = L | (rec[q++] << 8); if (curveCompact) L = Math.ceil(L / 4); }
+      const v = rec.slice(q, q + L); q += L;
+      if (tag === 0xA3){ base = v; curveCompact = v.length > 0 && v[v.length - 1] === 2; }
+    }
+    if (!base || base.length < 27) continue;
+    const [sm, sd, sh, smin, em, ed, eh, emin] = base;
+    if (!em || !ed || eh > 23 || sh > 23) continue;
+    const now = new Date();
+    let y = now.getFullYear(); if (em > now.getMonth() + 1) y--;
+    const key = `${y}-${String(em).padStart(2,'0')}-${String(ed).padStart(2,'0')}`;
+    const total = u16le(base, 25), deep = u16le(base, 19), light = u16le(base, 21), other = u16le(base, 23);
+    if (!total || total > 1000) continue;
+    const r = dayRec(key);
+    if (r.sleepSrc === 'band' && (r.sleepTotal || 0) > total) continue;   // дневной сон — оставляем самую длинную запись
+    Object.assign(r, { bed: hm(sh*60 + smin), wake: hm(eh*60 + emin), deep, light, sleepOther: other, sleepTotal: total,
+      sleepQ: base[15], wakeCount: base[16], sleepSrc: 'band' });
+    saveDay(key); found++;
+    rawLog(`Сон ${key}: ${r.bed}–${r.wake}, всего ${total} мин, глубокий ${deep}, лёгкий ${light}`);
+  }
+  if (!found) rawLog(`Сон: записей не найдено (пакетов ${pkts.length})`);
+}
 function onVendor(su, dv){ if (su === VP.nt) vpOn(dv); }
 function vpFind(){
   if (!VP.ready){ toast('Сначала подключи браслет'); return; }
@@ -1571,7 +1639,7 @@ async function discoverAll(g){
       if (su === 'fea1' && pr.read){ clearInterval(BT.stepPoll); BT.stepPoll = setInterval(async () => { if (!BT.connected) return clearInterval(BT.stepPoll); try{ onSteps(await c.readValue()); }catch(e){} }, 60000); }
       if ((pr.notify || pr.indicate) && su !== '2a37' && su !== '2a19'){
         try{
-          c.addEventListener('characteristicvaluechanged', e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY ${shortU(sv.uuid)}/${su}: ${hexOf(v)}`); if (su === 'fea1') onSteps(v); else onVendor(su, v); if (RAW.packets % 5 === 1 && view() === 'device') renderConn(); });
+          c.oncharacteristicvaluechanged = e => { const v = e.target.value; RAW.packets++; rawLog(`NOTIFY ${shortU(sv.uuid)}/${su}: ${hexOf(v)}`); if (su === 'fea1') onSteps(v); else onVendor(su, v); if (RAW.packets % 5 === 1 && view() === 'device') renderConn(); };
           await c.startNotifications();
         }catch(e){ rawLog(`  подписка ${su}: ${e.message}`); }
       }
@@ -1579,7 +1647,8 @@ async function discoverAll(g){
   }
 }
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
-function onBtDisc(){ HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
+let userOff = false;
+function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
 function onHr(v){
   let bpm; try{ const f = v.getUint8(0); bpm = (f & 1) ? v.getUint16(1, true) : v.getUint8(1); }catch(e){ return; }
   if (!bpm || bpm < 30 || bpm > 230) return;
@@ -1619,6 +1688,7 @@ async function btConnect(pick){
     }catch(e){ BT.hasHr = false; }
     VP.ch = null; VP.ready = false;
     await discoverAll(g);
+    if (!VP.ch) rawLog('Канал команд F0080003 не найден');
     if (VP.ch){ await vpLogin(); clearInterval(BT.batPoll); BT.batPoll = setInterval(() => { if (BT.connected && VP.ready) vpBattery(); }, 10*60000); }
     toast('Браслет подключён');
   }catch(e){
@@ -1663,7 +1733,7 @@ function renderConn(){
     ${VP.ready ? '<div class="kick" style="margin-top:14px">Замер сейчас</div><div id="dvMeas"></div><button class="btn ghost" id="btFind" style="margin-top:8px">Найти браслет (вибрация)</button>' : ''}
     <textarea id="btRepBox" readonly hidden style="height:120px;font:11px ui-monospace,monospace;margin-top:10px" aria-label="Отчёт"></textarea>`;
   if ($('btOn')) $('btOn').onclick = () => btConnect(true);
-  if ($('btOff')) $('btOff').onclick = () => { try{ BT.dev.gatt.disconnect(); }catch(e){} onBtDisc(); };
+  if ($('btOff')) $('btOff').onclick = () => { userOff = true; try{ BT.dev.gatt.disconnect(); }catch(e){} if (BT.connected) onBtDisc(); };
   if ($('btFind')) $('btFind').onclick = vpFind;
   renderMeasure();
   if ($('btRep')) $('btRep').onclick = async () => {
