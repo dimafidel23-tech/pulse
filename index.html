@@ -223,7 +223,7 @@ nav svg{width:22px;height:22px}
     <div class="rings3">
       <button class="rg" data-go="sleep"><svg id="rSleepH" viewBox="0 0 120 120"></svg><span>Сон</span></button>
       <button class="rg main" data-go="m-hrv"><svg id="rRec" viewBox="0 0 120 120"></svg><span>Восстановление</span></button>
-      <button class="rg" data-go="train"><svg id="rStrainH" viewBox="0 0 120 120"></svg><span>Нагрузка</span></button>
+      <button class="rg" data-go="load"><svg id="rStrainH" viewBox="0 0 120 120"></svg><span>Нагрузка</span></button>
     </div>
     <div class="card status" id="statusCard">
       <span class="glow" id="recGlow"></span>
@@ -319,13 +319,7 @@ nav svg{width:22px;height:22px}
     <h2>Сегодня</h2>
     <div class="list" id="todaySets"></div>
 
-    <h2>Нагрузка</h2>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div class="big" id="tStrain">0</div><div class="sub" id="tStrainT"></div></div>
-      <div class="progress"><i id="tStrainBar" style="background:var(--strain);width:0"></i></div>
-      <div class="sub" id="tStrainHint" style="margin-top:8px"></div>
-      <div id="woList" style="margin-top:6px"></div>
-    </div>
+    <div id="woList"></div>
 
     <div id="progSec">
     <h2>Прогресс</h2>
@@ -409,6 +403,21 @@ nav svg{width:22px;height:22px}
   </section>
 
   <!-- ЭКГ -->
+  <section class="view" id="v-load">
+    <div class="hero">
+      <svg id="rLoad" viewBox="0 0 120 120"></svg>
+      <div><div class="t1" style="color:var(--strain)">Сегодня</div><div class="t2" id="ldTitle"></div></div>
+    </div>
+    <div class="card">
+      <div class="kick">Осталось</div>
+      <div class="big" id="ldLeft"></div>
+      <div class="sub" id="ldLeftT"></div>
+    </div>
+    <div class="list" id="ldList"></div>
+    <h2>Мой режим</h2>
+    <div class="chips" id="ldLevel" style="margin-top:0"></div>
+  </section>
+
   <section class="view" id="v-ecg">
     <div class="card">
       <div class="kick" id="eStatus"></div>
@@ -810,13 +819,56 @@ function tips(d, sp){
   return out.sort((a, b) => (a.z === 'r' ? 0 : 1) - (b.z === 'r' ? 0 : 1));
 }
 setInterval(() => { if (!document.hidden && view() === 'home') render(); }, 5*60000);
+// Режим активности: шаги в день и тренировок в неделю. Если не выбран — угадываю по последним 2 неделям.
+const LEVELS = {
+  low: { n:'Мало двигаюсь', steps:6000, wk:0 },
+  mid: { n:'Обычный', steps:8000, wk:1 },
+  fit: { n:'3 тренировки в неделю', steps:8000, wk:3 },
+  pro: { n:'5+ тренировок', steps:10000, wk:5 }
+};
+const trained = d => !!d && ((d.gym || []).length > 0 || (d.workouts || []).some(w => w.min));
+function levelKey(){
+  if (S.level && LEVELS[S.level]) return S.level;
+  let n = 0; for (let i = 1; i <= 14; i++) if (trained(days[keyOff(i)])) n++;
+  return n >= 9 ? 'pro' : n >= 5 ? 'fit' : 'mid';
+}
+// 1 балл = 1000 шагов ≈ 4 минуты тренировки; подход в зале ≈ 0.75 балла
+function loadPlan(){
+  const L = LEVELS[levelKey()], t = tdy(), rec0 = recovery(currentIdx());
+  const steps = dayVal(t, 'steps') || 0;
+  const trPts = Math.max((t.gym || []).length * 0.75, (t.workouts || []).reduce((a, w) => a + (w.min || 0) / 4, 0));
+  let week = 0; for (let i = 1; i <= 6; i++) if (trained(days[keyOff(i)])) week++;
+  const doneToday = trained(t);
+  const rest = rec0 != null && rec0 < 34;
+  const trainDay = doneToday || (L.wk > 0 && !rest && week < L.wk && (L.wk >= 5 || !trained(days[keyOff(1)])));
+  const goal = L.steps / 1000 + (trainDay ? 12 : 0), done = steps / 1000 + trPts;
+  const stepsLeft = Math.max(0, L.steps - steps), trLeft = trainDay && trPts < 12 ? Math.round((12 - trPts) * 4 / 5) * 5 : 0;
+  return { L, steps, trPts, week, trainDay, rest, goal, done, pct: clamp(r0(done / goal * 100), 0, 100), stepsLeft, trLeft, doneToday };
+}
+function renderLoad(){
+  const P = loadPlan(), k = levelKey();
+  ring($('rLoad'), P.pct / 100, 'var(--strain)', 'var(--strain2)', P.pct + '%', 'цели', {});
+  $('ldTitle').textContent = P.pct >= 100 ? 'Цель выполнена' : P.trainDay ? 'День тренировки' : P.rest ? 'День отдыха — только прогулка' : 'День без тренировки';
+  const fs = n => Math.round(n).toLocaleString('ru-RU');
+  if (P.pct >= 100){ $('ldLeft').textContent = 'Ничего'; $('ldLeftT').textContent = 'Дальше — по желанию'; }
+  else if (P.trLeft && !P.doneToday){ $('ldLeft').textContent = `Тренировка ~${P.trLeft} мин`; $('ldLeftT').textContent = P.stepsLeft ? `и ${fs(P.stepsLeft)} шагов` : ''; }
+  else if (P.trLeft){ $('ldLeft').textContent = `Ещё ~${P.trLeft} мин тренировки`; $('ldLeftT').textContent = P.stepsLeft ? `и ${fs(P.stepsLeft)} шагов` : ''; }
+  else { $('ldLeft').textContent = `${fs(P.stepsLeft)} шагов`; $('ldLeftT').textContent = `≈ ${Math.max(1, Math.round(P.stepsLeft / 100))} мин ходьбы`; }
+  const g = tdy().gym || [], wm = (tdy().workouts || []).reduce((a, w) => a + (w.min || 0), 0);
+  $('ldList').innerHTML = [row('Шаги', `${fs(P.steps)} <small>из ${fs(P.L.steps)}</small>`),
+    row('Тренировка', g.length || wm ? [g.length ? g.length + ' подх.' : '', wm ? wm + ' мин' : ''].filter(Boolean).join(' · ') : '—'),
+    ...(P.L.wk ? [row('Тренировок за неделю', `${P.week + (P.doneToday ? 1 : 0)} <small>цель ${P.L.wk}</small>`)] : [])].join('');
+  $('ldLevel').innerHTML = Object.entries(LEVELS).map(([key, L]) => `<button class="chip ${key === k ? 'on' : ''}" data-lvl="${key}">${esc(L.n)}</button>`).join('');
+  qa('[data-lvl]').forEach(b => b.onclick = () => { S.level = b.dataset.lvl; saveS(); render(); });
+}
 function renderHome(){
   const idx = currentIdx(), d = DL[idx], rec0 = recovery(idx), rec = recNow(), t = tdy(), st = strainOf(t), tg = target(rec0);
   $('date').textContent = new Date(todayKey()+'T12:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
   const sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(idx) : null, rp = recPair(rec);
   ring($('rSleepH'), (sp??0)/100, 'var(--sleep)', 'var(--sleep2)', sp==null ? '—' : sp+'%', sm ? `${Math.floor(sm/60)}:${String(sm%60).padStart(2,'0')}` : 'нет', { sw:11 });
-  ring($('rRec'), rec==null ? 0 : rec/100, rp[0], rp[1], rec==null ? '—' : rec+'%', rec0 != null && rec0 !== rec ? `утром ${rec0}%` : '', { sw:11, fs:27 });
-  ring($('rStrainH'), st/21, 'var(--strain)', 'var(--strain2)', st.toFixed(1), `цель ${tg[0]}–${tg[1]}`, { sw:11 });
+  ring($('rRec'), rec==null ? 0 : rec/100, rp[0], rp[1], rec==null ? '—' : rec+'%', '', { sw:11, fs:27 });
+  const LP = loadPlan();
+  ring($('rStrainH'), LP.pct/100, 'var(--strain)', 'var(--strain2)', LP.pct + '%', LP.pct >= 100 ? 'готово' : LP.trLeft ? 'тренировка' : `ещё ${(Math.ceil(LP.stepsLeft/100)/10).toLocaleString('ru-RU')}к шаг.`, { sw:11 });
   const z = rec==null ? ['Нет данных','Носи браслет — посчитаю восстановление'] : rec>=67 ? ['Зелёная зона','Можно тренироваться в полную силу'] : rec>=34 ? ['Жёлтая зона','Тренируйся в умеренном темпе'] : ['Красная зона','Сегодня лучше отдохнуть'];
   $('recKick').textContent = z[0]; $('recGlow').style.color = rp[0]; $('recTitle').textContent = z[1];
   const ill = illness(idx);
@@ -1200,10 +1252,6 @@ function renderTrain(){
     qa('[data-gs]').forEach(b => b.onclick = () => { dayRec().gym.splice(+b.dataset.gs, 1); saveDay(); render(); });
     qa('[data-again]').forEach(b => b.onclick = () => { const s = g[+b.dataset.again]; addSet(s.ex, s.w, s.r); });
   }
-  const idx = currentIdx(), rec = recovery(idx), st = strainOf(t), tg = target(rec);
-  $('tStrain').textContent = st.toFixed(1); $('tStrainT').textContent = `из 21 · цель ${tg[0]}–${tg[1]}`;
-  bar($('tStrainBar'), st/21);
-  $('tStrainHint').textContent = st >= tg[1] ? 'Цель выполнена с запасом' : st >= tg[0] ? 'Цель на сегодня выполнена.' : `До цели ещё ${(tg[0]-st).toFixed(1)}`;
   const wos = t.workouts || [];
   $('woList').innerHTML = wos.map((w,i) => `<div class="setrow"><span>${esc(w.type)} · ${w.min} мин${w.hr ? ' · '+w.hr+' уд/мин' : ''}</span><button class="x" data-wo="${i}" aria-label="Удалить">×</button></div>`).join('');
   qa('[data-wo]').forEach(b => b.onclick = () => { dayRec().workouts.splice(+b.dataset.wo, 1); saveDay(); render(); });
@@ -2119,7 +2167,7 @@ $('dvName').onclick = () => { $('dvRen').hidden = !$('dvRen').hidden; if (!$('dv
 $('dvNameSave').onclick = () => { const v = $('dvNameIn').value.trim().slice(0,16) || 'Loop'; dev().name = v; saveS(); $('dvRen').hidden = true; render(); };
 
 // ================= роутер =================
-const TITLES = { home:'Сегодня', food:'Питание', alarm:'Будильник', train:'Тренировки', sleep:'Сон', device:'Устройство', morning:'Утренний ввод', metric:'', setup:'Мои данные', prefs:'Профиль', ecg:'ЭКГ' };
+const TITLES = { home:'Сегодня', food:'Питание', alarm:'Будильник', train:'Тренировки', sleep:'Сон', device:'Устройство', morning:'Утренний ввод', metric:'', setup:'Мои данные', prefs:'Профиль', ecg:'ЭКГ', load:'Нагрузка' };
 const MAIN = ['home','device','sleep','train'];
 let lastMain = 'home';
 const view = () => { const v = (location.hash || '#home').slice(1); if (v === 'alarm') return 'sleep'; if (/^m-/.test(v) && METRICS[v.slice(2)]) return 'metric'; return TITLES[v] != null ? v : 'home'; };
@@ -2146,6 +2194,7 @@ function renderNow(){
   else if (v === 'prefs') renderPrefs();
   else if (v === 'metric') renderMetric();
   else if (v === 'ecg') renderEcg();
+  else if (v === 'load') renderLoad();
 }
 function route(){
   if (loaded && !(S.birth && S.height) && view() !== 'setup'){ location.hash = '#setup'; return; }
