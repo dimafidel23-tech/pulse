@@ -600,6 +600,10 @@ function dayVal(d, k){
     case 'rhr': if (d.rhr != null) return d.rhr; if (s.hr && s.hr.length >= 6){ const v = s.hr.map(x=>x[1]).sort((a,b)=>a-b); return r0(v[Math.floor(v.length*0.1)]); } return null;
     case 'bp': if (d.bp) return d.bp; if (s.bp && s.bp.length){ const l = s.bp[s.bp.length-1]; return [l[1], l[2]]; } return null;
     case 'steps': if (d.steps != null) return d.steps; if (s.steps && s.steps.length) return s.steps.reduce((a,x)=>a+x[1],0); return null;
+    case 'hrv': { if (d.hrv != null) return d.hrv; const xs = (s.hrv || []).filter(x => x[1] >= 10);
+      if (!xs.length) return null; const b = toMin(d.bed), w = toMin(d.wake);
+      const inNight = m => b != null && w != null ? (b < w ? m >= b && m <= w : m >= b || m <= w) : m <= 420;
+      const nt = xs.filter(x => inNight(x[0])); return r0(avg((nt.length >= 3 ? nt : xs).map(x => x[1]))); }
     default: if (d[k] != null) return d[k]; if (s[k] && s[k].length){ const xs = s[k].map(x=>x[1]).filter(x => k !== 'hrv' || x >= 10); if (!xs.length) return null; const a = avg(xs); return k==='temp' ? Math.round(a*10)/10 : r0(a); } return null;
   }
 }
@@ -633,20 +637,40 @@ function consistency(idx){
   if (w.length < 2) return null;
   return clamp(r0(100 - (sd(w.map(x=>nightClock(x.bed))) + sd(w.map(x=>toMin(x.wake))))/2*1.1), 0, 100);
 }
+// утреннее восстановление (заряд после сна)
 function recovery(idx){
   const d = DL[idx]; if (!d) return null;
-  const N = NORM(), hrv = dayVal(d,'hrv'), rhr = dayVal(d,'rhr'), spo2 = dayVal(d,'spo2'), temp = dayVal(d,'temp'), sp = sleepPerf(idx);
+  const hrv = dayVal(d,'hrv'), rhr = dayVal(d,'rhr'), spo2 = dayVal(d,'spo2'), temp = dayVal(d,'temp'), sp = sleepPerf(idx);
   if (hrv == null && rhr == null && sp == null) return null;
-  // точка отсчёта — свои обычные значения за 2 недели (если есть 3+ дня) вперемешку с нормой по возрасту
-  const mix = (u, n) => u == null ? n : u*0.7 + n*0.3;
-  const bH = mix(usual('hrv', idx), N.hrv), bR = mix(usual('rhr', idx), N.rhr), bT = usual('temp', idx);
-  let s = 66;                                                   // всё как обычно + выспался → ~72, зелёная
-  if (hrv != null) s += clamp((hrv-bH)/bH*100, -40, 40)*0.6;    // ВСР выше обычной — лучше
-  if (rhr != null) s -= clamp((rhr-bR)/bR*100, -25, 25)*0.9;    // пульс в покое выше обычного — хуже
-  if (sp != null) s += (sp-85)*0.4;                             // сон (с учётом «доспал»): 100% +6, 70% −6, 50% −14
+  let s = sp != null ? 20 + sp*0.6 : 60;                         // сон: 100% → 80, 85% → 71, 70% → 62, 50% → 50
+  const uH = usual('hrv', idx), uR = usual('rhr', idx), uT = usual('temp', idx);
+  if (hrv != null && uH) s += clamp((hrv-uH)/uH*100, -40, 40)*0.4;  // ВСР выше своей обычной → до +16
+  if (rhr != null && uR) s -= clamp((rhr-uR)/uR*100, -20, 20)*0.6;  // пульс в покое выше своего обычного → до −12
+  if (d.sleepSrc === 'band' && d.sleepTotal && d.deep != null){ const f = d.deep / d.sleepTotal; s += f >= 0.2 ? 4 : f < 0.1 ? -4 : 0; }
   if (spo2 != null && spo2 < 95) s -= (95-spo2)*3;
-  if (temp != null && (bT != null ? temp - bT >= 0.5 : temp >= 34.5 && temp > 37.2)) s -= 8;
-  return clamp(r0(s), 1, 99);
+  if (temp != null && uT != null && temp - uT >= 0.5) s -= 8;
+  return clamp(r0(s), 1, 100);
+}
+// сколько потрачено за сегодня: бодрствование, шаги, тренировки, стресс; «доспал» — подзаряжает
+function recDrain(d){
+  const now = new Date(), nm = now.getHours()*60 + now.getMinutes();
+  let wake = toMin(d.wake); if (wake == null || wake > nm) wake = Math.min(420, nm);
+  const s = d.samples || {}, awakeH = Math.max(0, nm - wake) / 60;
+  let x = awakeH * 1.2;                                            // просто день на ногах: ~1.2%/ч
+  x += (dayVal(d, 'steps') || 0) / 1000 * 1.2;                     // 10 000 шагов → −12
+  const rest = dayVal(d,'rhr') || restHr(); let t = 0;
+  for (const w of (d.workouts||[])) if (w.min) t += trimpOf(w.min, w.hr || rest + (maxHr()-rest)*0.55, rest);
+  t += (d.gym||[]).length * 2;
+  x += toStrain(t) * 2.5;                                          // тренировки: нагрузка 10 → −25
+  x += (s.stress || []).filter(p => p[0] >= wake && p[1] > 50).reduce((a, p) => a + (p[1]-50)/50*0.4, 0);
+  x -= (d.nap || 0) * 0.25 + (d.napBand || 0) * 0.25;              // доспал 30 мин → +7.5
+  return x;
+}
+// восстановление сейчас: утреннее минус потраченное (только для сегодняшнего дня)
+function recNow(){
+  const idx = currentIdx(), d = DL[idx], r = recovery(idx);
+  if (r == null || !d || d.date !== todayKey()) return r;
+  return clamp(r0(r - recDrain(d)), 1, 100);
 }
 const recColor = r => r == null ? 'var(--dim)' : r >= 67 ? 'var(--g)' : r >= 34 ? 'var(--y)' : 'var(--r)';
 const target = r => r == null ? [10,14] : r >= 67 ? [14,18] : r >= 34 ? [10,14] : [4,9];
@@ -785,12 +809,13 @@ function tips(d, sp){
   if (sp != null && sp < 85) add('sleep', sp >= 70 ? 'y' : 'r', `Сон ${sp}% от нормы`, 'Доспи 20–30 минут днём или ляг пораньше');
   return out.sort((a, b) => (a.z === 'r' ? 0 : 1) - (b.z === 'r' ? 0 : 1));
 }
+setInterval(() => { if (!document.hidden && view() === 'home') render(); }, 5*60000);
 function renderHome(){
-  const idx = currentIdx(), d = DL[idx], rec = recovery(idx), t = tdy(), st = strainOf(t), tg = target(rec);
+  const idx = currentIdx(), d = DL[idx], rec0 = recovery(idx), rec = recNow(), t = tdy(), st = strainOf(t), tg = target(rec0);
   $('date').textContent = new Date(todayKey()+'T12:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
   const sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(idx) : null, rp = recPair(rec);
   ring($('rSleepH'), (sp??0)/100, 'var(--sleep)', 'var(--sleep2)', sp==null ? '—' : sp+'%', sm ? `${Math.floor(sm/60)}:${String(sm%60).padStart(2,'0')}` : 'нет', { sw:11 });
-  ring($('rRec'), rec==null ? 0 : rec/100, rp[0], rp[1], rec==null ? '—' : rec+'%', '', { sw:11, fs:27 });
+  ring($('rRec'), rec==null ? 0 : rec/100, rp[0], rp[1], rec==null ? '—' : rec+'%', rec0 != null && rec0 !== rec ? `утром ${rec0}%` : '', { sw:11, fs:27 });
   ring($('rStrainH'), st/21, 'var(--strain)', 'var(--strain2)', st.toFixed(1), `цель ${tg[0]}–${tg[1]}`, { sw:11 });
   const z = rec==null ? ['Нет данных','Носи браслет — посчитаю восстановление'] : rec>=67 ? ['Зелёная зона','Можно тренироваться в полную силу'] : rec>=34 ? ['Жёлтая зона','Тренируйся в умеренном темпе'] : ['Красная зона','Сегодня лучше отдохнуть'];
   $('recKick').textContent = z[0]; $('recGlow').style.color = rp[0]; $('recTitle').textContent = z[1];
@@ -1122,9 +1147,9 @@ function showExHint(prefill){
 let libGroup = null, libAuto = true;
 function pickEx(name){ $('gEx').value = name; showExHint(true); renderPick(); }
 function renderPick(){
-  const sg = exSuggest(), recNow = recovery(currentIdx());
+  const sg = exSuggest(), recN = recNow();
   if (libAuto || !libGroup) libGroup = sg.group;
-  $('gSugT').textContent = (libGroup === sg.group ? 'Предлагаю · ' + sg.why : 'Мышцы') + (recNow != null && recNow < 34 ? ' · восстановление низкое, вес полегче' : '');
+  $('gSugT').textContent = (libGroup === sg.group ? 'Предлагаю · ' + sg.why : 'Мышцы') + (recN != null && recN < 34 ? ' · восстановление низкое, вес полегче' : '');
   $('libGroups').innerHTML = EXGROUPS.map(g => `<button class="chip ${g === libGroup ? 'on' : ''}" data-lg="${esc(g)}">${esc(g)}</button>`).join('');
   const sel = $('gEx').value, cust = new Set(customEx().filter(x => x.g === libGroup).map(x => x.n));
   const count = {}; allSets().forEach(x => count[x.ex] = (count[x.ex] || 0) + 1);
