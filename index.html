@@ -617,6 +617,35 @@ function dayVal(d, k){
   }
 }
 function nightMin(d){ if (d && d.sleepSrc === 'band' && d.sleepTotal) return d.sleepTotal; const b = toMin(d && d.bed), w = toMin(d && d.wake); if (b==null || w==null) return null; let m = w-b; if (m <= 0) m += 1440; return m; }
+// ночь по истории: самый длинный отрезок 20:00–12:00 без шагов и с низким пульсом (≥3 ч)
+function estNight(key){
+  const pk = keyOf(new Date(key+'T12:00').getTime() - 864e5), P = (days[pk] || {}).samples || {}, C = (days[key] || {}).samples || {};
+  const hr = [], st = new Map();
+  for (const [m, v] of (P.hr || [])) if (m >= 1200) hr.push([m - 1440, v]);
+  for (const [m, v] of (C.hr || [])) if (m <= 720) hr.push([m, v]);
+  for (const [m, v] of (P.steps || [])) if (m >= 1200) st.set(m - 1440, v);
+  for (const [m, v] of (C.steps || [])) if (m <= 720) st.set(m, v);
+  if (hr.length < 24) return null;
+  hr.sort((a, b) => a[0] - b[0]);
+  const vs = hr.map(x => x[1]).sort((a, b) => a - b), ref = vs[Math.floor(vs.length * 0.1)];
+  const still = ([m, v]) => v <= ref + 15 && (st.get(m) || 0) <= 30;
+  let best = null, a = null, last = null, bad = 0;
+  const close = () => { if (a && last && (!best || last[0] - a[0] > best[1] - best[0])) best = [a[0], last[0] + 5]; };
+  for (const x of hr){
+    if (last && x[0] - last[0] > 30){ close(); a = null; bad = 0; }
+    if (still(x)){ if (!a) a = x; last = x; bad = 0; }
+    else if (a && ++bad > 3){ close(); a = null; bad = 0; }
+  }
+  close();
+  return best && best[1] - best[0] >= 180 ? { bed: hm(best[0]), wake: hm(best[1]) } : null;
+}
+function estSleepAll(){
+  for (let i = 0; i <= 2; i++){
+    const k = keyOff(i), d = days[k]; if (!d || d.sleepSrc === 'band' || (d.bed && d.sleepSrc !== 'est')) continue;
+    const e = estNight(k); if (!e || (d.bed === e.bed && d.wake === e.wake)) continue;
+    Object.assign(d, e, { sleepSrc: 'est' }); saveDay(k);
+  }
+}
 const napMin = d => d ? (d.napBand || 0) + (d.nap || 0) : 0;
 function sleepMin(d){ const n = nightMin(d), x = napMin(d); return n == null && !x ? null : (n || 0) + x; }
 const hasData = d => !!d && (dayVal(d,'hrv') != null || dayVal(d,'rhr') != null || sleepMin(d) != null);
@@ -2184,6 +2213,7 @@ function renderChip(){
   $('devDot').style.color = BT.connected ? 'var(--g)' : batColor(b);
 }
 function renderNow(){
+  try{ estSleepAll(); }catch(e){}
   sortDays(); renderChip();
   const v = view();
   if (v === 'home') renderHome();
