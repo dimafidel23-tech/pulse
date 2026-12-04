@@ -637,12 +637,16 @@ function estNight(key){
     else if (a && ++bad > 3){ close(); a = null; bad = 0; }
   }
   close();
-  return best && best[1] - best[0] >= 180 ? { bed: hm(best[0]), wake: hm(best[1]) } : null;
+  const nowM = new Date().getHours()*60 + new Date().getMinutes();
+  if (!best || best[1] - best[0] < 180 || best[1] < 240 || (key === todayKey() && best[1] > nowM - 10)) return null;
+  return { bed: hm(best[0]), wake: hm(best[1]) };
 }
 function estSleepAll(){
   for (let i = 0; i <= 2; i++){
     const k = keyOff(i), d = days[k]; if (!d || d.sleepSrc === 'band' || (d.bed && d.sleepSrc !== 'est')) continue;
-    const e = estNight(k); if (!e || (d.bed === e.bed && d.wake === e.wake)) continue;
+    const e = estNight(k);
+    if (!e){ if (d.sleepSrc === 'est'){ delete d.bed; delete d.wake; delete d.sleepSrc; delete d.rec0; saveDay(k); } continue; }
+    if (d.bed === e.bed && d.wake === e.wake) continue;
     Object.assign(d, e, { sleepSrc: 'est' }); saveDay(k);
   }
 }
@@ -689,27 +693,43 @@ function recovery(idx){
   if (temp != null && uT != null && temp - uT >= 0.5) s -= 8;
   return clamp(r0(s), 1, 100);
 }
-// сколько потрачено за сегодня: бодрствование, шаги, тренировки, стресс; «доспал» — подзаряжает
-function recDrain(d){
-  const now = new Date(), nm = now.getHours()*60 + now.getMinutes();
+// сколько потрачено с пробуждения дня d до минуты nm (nm > 1440 — уже после полуночи, nx — следующий день)
+function recDrain(d, nm, nx){
   let wake = toMin(d.wake); if (wake == null || wake > nm) wake = Math.min(420, nm);
-  const s = d.samples || {}, awakeH = Math.max(0, nm - wake) / 60;
-  let x = awakeH * 1.2;                                            // просто день на ногах: ~1.2%/ч
-  x += (dayVal(d, 'steps') || 0) / 1000 * 1.2;                     // 10 000 шагов → −12
-  const rest = dayVal(d,'rhr') || restHr(); let t = 0;
-  for (const w of (d.workouts||[])) if (w.min) t += trimpOf(w.min, w.hr || rest + (maxHr()-rest)*0.55, rest);
-  t += (d.gym||[]).length * 2;
-  x += toStrain(t) * 2.5;                                          // тренировки: нагрузка 10 → −25
-  x += (s.stress || []).filter(p => p[0] >= wake && p[1] > 50).reduce((a, p) => a + (p[1]-50)/50*0.4, 0);
-  x -= (d.nap || 0) * 0.25 + (d.napBand || 0) * 0.25;              // доспал 30 мин → +7.5
+  let x = Math.max(0, nm - wake) / 60 * 1.2;                        // просто день на ногах: ~1.2%/ч
+  const rest = dayVal(d,'rhr') || restHr();
+  for (const [dd, w0] of [[d, wake], ...(nx ? [[nx, 0]] : [])]){
+    x += (dayVal(dd, 'steps') || 0) / 1000 * 1.2;                    // 10 000 шагов → −12
+    let t = 0;
+    for (const w of (dd.workouts||[])) if (w.min) t += trimpOf(w.min, w.hr || rest + (maxHr()-rest)*0.55, rest);
+    t += (dd.gym||[]).length * 2;
+    x += toStrain(t) * 2.5;                                          // тренировки: нагрузка 10 → −25
+    x += ((dd.samples || {}).stress || []).filter(p => p[0] >= w0 && p[1] > 50).reduce((a, p) => a + (p[1]-50)/50*0.4, 0);
+    x -= napMin(dd) * 0.25;                                          // доспал 30 мин → +7.5
+  }
   return x;
 }
-// восстановление сейчас: утреннее минус потраченное (только для сегодняшнего дня)
-function recNow(){
-  const idx = currentIdx(), d = DL[idx], r = recovery(idx);
-  if (r == null || !d || d.date !== todayKey()) return r;
-  return clamp(r0(r - recDrain(d)), 1, 100);
+const nowMin = () => { const n = new Date(); return n.getHours()*60 + n.getMinutes(); };
+// уже проснулся сегодня: есть ночь и время подъёма прошло
+const wokeToday = d => !!d && nightMin(d) != null && toMin(d.wake) != null && toMin(d.wake) <= nowMin();
+// утреннее восстановление дня — считается один раз и запоминается (пересчёт, только если пришёл сон с браслета)
+function morningRec(d){
+  if (!d) return null;
+  const src = d.sleepSrc || '';
+  if (d.rec0 != null && (d.rec0src === src || src !== 'band')) return d.rec0;
+  const idx = DL.indexOf(d), v = idx < 0 ? null : recovery(idx);
+  if (v != null && (d.date !== todayKey() || wokeToday(d))){ d.rec0 = v; d.rec0src = src; saveDay(d.date); }
+  return v;
 }
+// { m: утром, now: сейчас }. До пробуждения тратится вчерашнее восстановление.
+function recState(){
+  const T = days[todayKey()], Y = days[keyOff(1)], nm = nowMin();
+  if (wokeToday(T)){ const m = morningRec(T); return { m, now: m == null ? null : clamp(r0(m - recDrain(T, nm)), 1, 100) }; }
+  const m = morningRec(Y);
+  if (m != null) return { m, now: clamp(r0(m - recDrain(Y, 1440 + nm, T)), 1, 100) };
+  const r = recovery(currentIdx()); return { m: r, now: r };
+}
+const recNow = () => recState().now;
 const recColor = r => r == null ? 'var(--dim)' : r >= 67 ? 'var(--g)' : r >= 34 ? 'var(--y)' : 'var(--r)';
 const target = r => r == null ? [10,14] : r >= 67 ? [14,18] : r >= 34 ? [10,14] : [4,9];
 function usual(k, idx){ const p = DL.slice(Math.max(0, idx-14), idx).map(d=>dayVal(d,k)).filter(v=>v!=null); return p.length < 3 ? null : avg(p); }
@@ -791,6 +811,7 @@ function ring(svg, frac, c1, c2, big, small, o={}){
   const fs = o.fs || (String(big).length > 3 ? 20 : 24);
   svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${c2}"/><stop offset="1" style="stop-color:${c1}"/></linearGradient></defs>
     <circle cx="60" cy="60" r="${r}" fill="none" style="stroke:var(--track)" stroke-width="${sw}"/>
+    ${o.ghost > f ? `<circle cx="60" cy="60" r="${r}" fill="none" style="stroke:var(--mute);opacity:.35" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-clamp(o.ghost,0,1))}" transform="rotate(-90 60 60)"/>` : ''}
     ${f > 0 ? `<circle cx="60" cy="60" r="${r}" fill="none" stroke="url(#${id})" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 60 60)"/>` : ''}
     <text x="60" y="${small?63:68}" text-anchor="middle" style="fill:var(--text)" font-family="Unbounded,Inter,system-ui" font-weight="700" font-size="${fs}">${esc(big)}</text>
     ${small?`<text x="60" y="81" text-anchor="middle" style="fill:var(--mute)" font-family="Inter,system-ui" font-weight="600" font-size="10.5">${esc(small)}</text>`:''}`;
@@ -863,7 +884,7 @@ function levelKey(){
 }
 // 1 балл = 1000 шагов ≈ 4 минуты тренировки; подход в зале ≈ 0.75 балла
 function loadPlan(){
-  const L = LEVELS[levelKey()], t = tdy(), rec0 = recovery(currentIdx());
+  const L = LEVELS[levelKey()], t = tdy(), rec0 = recState().m;
   const steps = dayVal(t, 'steps') || 0;
   const trPts = Math.max((t.gym || []).length * 0.75, (t.workouts || []).reduce((a, w) => a + (w.min || 0) / 4, 0));
   let week = 0; for (let i = 1; i <= 6; i++) if (trained(days[keyOff(i)])) week++;
@@ -891,11 +912,11 @@ function renderLoad(){
   qa('[data-lvl]').forEach(b => b.onclick = () => { S.level = b.dataset.lvl; saveS(); render(); });
 }
 function renderHome(){
-  const idx = currentIdx(), d = DL[idx], rec0 = recovery(idx), rec = recNow(), t = tdy(), st = strainOf(t), tg = target(rec0);
+  const idx = currentIdx(), d = DL[idx], RS = recState(), rec0 = RS.m, rec = RS.now, t = tdy(), st = strainOf(t), tg = target(rec0);
   $('date').textContent = new Date(todayKey()+'T12:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
   const sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(idx) : null, rp = recPair(rec);
   ring($('rSleepH'), (sp??0)/100, 'var(--sleep)', 'var(--sleep2)', sp==null ? '—' : sp+'%', sm ? `${Math.floor(sm/60)}:${String(sm%60).padStart(2,'0')}` : 'нет', { sw:11 });
-  ring($('rRec'), rec==null ? 0 : rec/100, rp[0], rp[1], rec==null ? '—' : rec+'%', '', { sw:11, fs:27 });
+  ring($('rRec'), rec==null ? 0 : rec/100, rp[0], rp[1], rec==null ? '—' : rec+'%', '', { sw:11, fs:27, ghost: rec0 == null ? 0 : rec0/100 });
   const LP = loadPlan();
   ring($('rStrainH'), LP.pct/100, 'var(--strain)', 'var(--strain2)', LP.pct + '%', LP.pct >= 100 ? 'готово' : LP.trLeft ? 'тренировка' : `ещё ${(Math.ceil(LP.stepsLeft/100)/10).toLocaleString('ru-RU')}к шаг.`, { sw:11 });
   const z = rec==null ? ['Нет данных','Носи браслет — посчитаю восстановление'] : rec>=67 ? ['Зелёная зона','Можно тренироваться в полную силу'] : rec>=34 ? ['Жёлтая зона','Тренируйся в умеренном темпе'] : ['Красная зона','Сегодня лучше отдохнуть'];
