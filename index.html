@@ -315,7 +315,7 @@ nav svg{width:23px;height:23px}
 
   <!-- СЕГОДНЯ -->
   <section class="view" id="v-home">
-    <h1 class="wm">PULSE</h1>
+    <h1 class="wm" id="wm">PULSE</h1>
     <div class="rings3">
       <button class="rg" data-go="sleep"><span class="ring r104" id="rSleepH"></span><span data-en="Sleep">Сон</span></button>
       <button class="rg" data-go="rec"><span class="ring r104" id="rRec"></span><span data-en="Recovery">Восстановление</span></button>
@@ -350,6 +350,7 @@ nav svg{width:23px;height:23px}
 
   <!-- МЕНЮ -->
   <section class="view" id="v-menu">
+    <div class="grid" id="mnRen" hidden style="grid-template-columns:1fr auto;margin:0 0 10px"><input id="mnNameIn" maxlength="14" autocomplete="off" aria-label="Название приложения" data-en-a="App name"><button class="btn sm" id="mnNameSave" data-en="Done">Готово</button></div>
     <div class="rows" id="mnList"></div>
   </section>
 
@@ -568,7 +569,7 @@ nav svg{width:23px;height:23px}
   <section class="view" id="v-notif">
     <h2 style="margin-top:6px" data-en="On the band">На браслет</h2>
     <div class="rows" id="nfBand"></div>
-    <h2 data-en="From Pulse">От Pulse</h2>
+    <h2 data-en="Reminders">Напоминания</h2>
     <div class="rows" id="nfOwn"></div>
     <div id="nfDeny"></div>
   </section>
@@ -929,13 +930,17 @@ function zoneText(k){
 // o.ghost — потраченная часть, o.seg = [от, до, цель] — серый участок с меткой, o.spin — идёт связь.
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dec = (v, n = 1) => tr(Number(v).toFixed(n).replace('.', ','), Number(v).toFixed(n));
+// название приложения: меняется в меню; длинное — мельче, чтобы помещалось
+const brand = () => S.brand || 'Pulse';
+function putBrand(el, size, fit){ const t = brand().toUpperCase(); if (el.textContent !== t) el.textContent = t; el.style.fontSize = (t.length > fit ? r0(size*fit/t.length*10)/10 : size) + 'px'; }
 function ring(el, pct, color, o={}){
   if (!el._c){
     const big = el.classList.contains('r226'), sz = big ? 226 : 104, w = big ? 13 : 7, r = (sz-w)/2, h = sz/2, c = el._c = 2*Math.PI*r;
     const arc = k => `<circle class="${k}" cx="${h}" cy="${h}" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c}"/>`;
-    el.innerHTML = `<svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><g stroke-width="${w}" transform="rotate(-90 ${h} ${h})"><circle class="tr" cx="${h}" cy="${h}" r="${r}"/>${arc('gh')}<circle class="sg" cx="${h}" cy="${h}" r="${r}"/>${arc('ar')}<circle class="tk" cx="${h}" cy="${h}" r="${r}"/></g><circle class="spin" cx="${h}" cy="${h}" r="${r}" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="${c*0.12} ${c}" style="display:none"/></svg><span class="rt">${big ? '<span class="rw">PULSE</span>' : ''}<span class="rn"><b></b><i></i></span><span class="rl"></span></span>`;
+    el.innerHTML = `<svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><g stroke-width="${w}" transform="rotate(-90 ${h} ${h})"><circle class="tr" cx="${h}" cy="${h}" r="${r}"/>${arc('gh')}<circle class="sg" cx="${h}" cy="${h}" r="${r}"/>${arc('ar')}<circle class="tk" cx="${h}" cy="${h}" r="${r}"/></g><circle class="spin" cx="${h}" cy="${h}" r="${r}" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="${c*0.12} ${c}" style="display:none"/></svg><span class="rt">${big ? '<span class="rw"></span>' : ''}<span class="rn"><b></b><i></i></span><span class="rl"></span></span>`;
     void el.getBoundingClientRect();
   }
+  const rw = el.querySelector('.rw'); if (rw) putBrand(rw, 17, 8);
   const q = s => el.querySelector(s), c = el._c, off = p => c * (1 - clamp(p || 0, 0, 100)/100), n = q('.rn b'), val = pct == null ? null : o.v ?? pct, dg = o.dec || 0;
   q('.ar').style.stroke = color; q('.ar').style.strokeDashoffset = off(pct); q('.gh').style.strokeDashoffset = off(o.ghost);
   const sg = o.seg; q('.sg').style.display = q('.tk').style.display = sg ? '' : 'none';
@@ -1900,6 +1905,7 @@ const IC = {
   steps:'M8 3.500c-2 0-3 2.200-3 4.500 0 2 1 2.800 1 4.500h4c0-1.700 1-2.500 1-4.500 0-2.300-1-4.500-3-4.500ZM6.200 15.500a1.900 1.900 0 0 0 3.700 0M16 8c-2 0-3 2.200-3 4.500 0 2 1 2.300 1 4h4c0-1.700 1-2 1-4C19 10.200 18 8 16 8ZM14.200 19.500a1.900 1.900 0 0 0 3.700 0',
   body:'M12 7.500a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600ZM5 10.500h14M9.500 10.500V21M14.500 10.500V21M9.500 15.500h5',
   globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+  edit:'M4 20h4L19 9l-4-4L4 16ZM13 7l4 4',
   clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5V12l3 2',
   gauge:'M4 17a9 9 0 1 1 16 0M12 14l4-5',
   bell:'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15ZM10 21h4',
@@ -2478,22 +2484,25 @@ async function notiOwn(k, on){
 }
 const swRow = (ic, n, sub, on, attr, off) => `<label class="mr">${svgI(ic)}<span class="lb">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="sw"><input type="checkbox" ${attr} ${on ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${n}"><span></span></span></label>`;
 function renderNotif(){
-  const n = nset(), off = !VP.ready && !NOTI.wait;
-  $('nfBand').innerHTML = swRow('bell', tr('Все приложения', 'All apps'), off ? tr('Сначала подключи браслет', 'Connect the band first') : NOTI.wait ? tr('Разреши оба запроса iPhone', 'Allow both iPhone requests') : tr('Звонки и всё, что приходит на iPhone', 'Calls and everything your iPhone receives'), NOTI.wait || (NOTI.ok && notiAllOn()) || (off && n.all), 'id="nfAll"', off || NOTI.wait);
+  const n = nset(), app = !!window.PulseNative, off = !app || (!VP.ready && !NOTI.wait);
+  $('nfBand').innerHTML = swRow('bell', tr('Все приложения', 'All apps'), app && off ? tr('Сначала подключи браслет', 'Connect the band first') : NOTI.wait ? tr('Разреши оба запроса iPhone', 'Allow both iPhone requests') : tr('Звонки и всё, что приходит на iPhone', 'Calls and everything your iPhone receives'), NOTI.wait || (NOTI.ok && notiAllOn()) || (app && off && n.all), 'id="nfAll"', off || NOTI.wait);
   $('nfAll').onchange = e => notiAll(e.target.checked);
   const b = bedPlan(strainOf(tdy())).bed;
-  $('nfOwn').innerHTML = swRow('sleep', tr('Пора спать', 'Time for bed'), tr(`за 15 минут до отбоя, ${hm(b)}`, `15 minutes before bedtime, ${hm(b)}`), n.bed, 'data-own="bed"') + swRow('battery', tr('Браслет садится', 'Band battery is low'), tr('когда останется 20%', 'when 20% is left'), n.bat, 'data-own="bat"');
+  $('nfOwn').innerHTML = swRow('sleep', tr('Пора спать', 'Time for bed'), tr(`за 15 минут до отбоя, ${hm(b)}`, `15 minutes before bedtime, ${hm(b)}`), n.bed, 'data-own="bed"', !app) + swRow('battery', tr('Браслет садится', 'Band battery is low'), tr('когда останется 20%', 'when 20% is left'), n.bat, 'data-own="bat"', !app);
   qa('[data-own]').forEach(x => x.onchange = () => notiOwn(x.dataset.own, x.checked));
-  $('nfDeny').innerHTML = NOTI.deny ? `<button class="btn ghost" id="nfSet">${tr('Разрешить в настройках iPhone', 'Allow in iPhone Settings')}</button>` : '';
+  $('nfDeny').innerHTML = !app ? `<div class="note" style="text-align:center">${tr('Включаются в приложении для iPhone', 'Turn them on in the iPhone app')}</div>` : NOTI.deny ? `<button class="btn ghost" id="nfSet">${tr('Разрешить в настройках iPhone', 'Allow in iPhone Settings')}</button>` : '';
   if ($('nfSet')) $('nfSet').onclick = () => PulseNative.settings();
 }
 // ---- Меню: язык, будильник, уведомления ----
 function renderMenu(){
   const go = (ic, n, to, v) => `<button class="mr" data-go="${to}">${svgI(ic)}<span class="lb">${n}</span><span class="t">${v}</span><i class="chev"></i></button>`;
-  $('mnList').innerHTML = `<div class="mr">${svgI('globe')}<span class="lb">${tr('Язык', 'Language')}</span><div class="seg" style="margin:0"><button data-lang="ru" class="${tr('on', '')}">Русский</button><button data-lang="en" class="${tr('', 'on')}">English</button></div></div>`
-    + go('clock', tr('Будильник', 'Alarm'), 'alarm', nextAlarm() || tr('выкл', 'off')) + (window.PulseNative ? go('bell', tr('Уведомления', 'Notifications'), 'notif', nset().all && NOTI.ok !== false ? tr('вкл', 'on') : tr('выкл', 'off')) : '');
+  $('mnList').innerHTML = `<button class="mr" id="mnName">${svgI('edit')}<span class="lb">${tr('Название', 'Name')}</span><span class="t">${esc(brand())}</span><i class="chev"></i></button><div class="mr">${svgI('globe')}<span class="lb">${tr('Язык', 'Language')}</span><div class="seg" style="margin:0"><button data-lang="ru" class="${tr('on', '')}">Русский</button><button data-lang="en" class="${tr('', 'on')}">English</button></div></div>`
+    + go('clock', tr('Будильник', 'Alarm'), 'alarm', nextAlarm() || tr('выкл', 'off')) + go('bell', tr('Уведомления', 'Notifications'), 'notif', window.PulseNative && nset().all && NOTI.ok !== false ? tr('вкл', 'on') : tr('выкл', 'off'));
+  $('mnName').onclick = () => { const x = $('mnRen'); x.hidden = !x.hidden; if (!x.hidden){ $('mnNameIn').value = brand(); $('mnNameIn').focus(); $('mnNameIn').select(); } };
   qa('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; saveS(); notiPlan(); applyLang(); route(); });
 }
+$('mnNameSave').onclick = () => { S.brand = $('mnNameIn').value.replace(/\s+/g, ' ').trim().slice(0, 14) || null; saveS(); $('mnRen').hidden = true; render(); };
+$('mnNameIn').onkeydown = e => { if (e.key === 'Enter') $('mnNameSave').click(); };
 let langNow = null;
 function applyLang(){
   const l = tr('ru', 'en'); if (langNow === l) return; langNow = l; document.documentElement.lang = l;
@@ -2622,7 +2631,7 @@ function renderConn(){
   $('dvState').innerHTML = `<span class="dot" style="background:${st[0]}"></span><span style="font-weight:600">${st[1]}</span>${st[2] ? `<span style="color:var(--mute)">${HIST.busy && BT.connected ? '' : tr('обновлено ','updated ')}${st[2]}</span>` : ''}`;
   const n = b == null ? 0 : Math.floor(b / rate), btn = !HAS_BT ? '' : !BT.connected ? `<button class="btn sm" id="btOn" ${BT.busy ? 'disabled' : ''}>${tr('Подключить','Connect')}</button>` : VP.ready ? `<button class="btn sm" id="btFind">${tr('Найти','Find')}</button>` : '';
   $('dvConn').innerHTML = (b == null && btn ? btn.replace('btn sm', 'btn') : b == null ? '' : `<div class="card strip" style="padding-right:${btn ? 8 : 16}px;min-height:64px"><span>${tr('Хватит ','')}<span style="color:${batColor(b)}">${n < 1 ? tr('меньше чем на день','Less than a day') : tr(`на ${n} ${plural(n, 'день', 'дня', 'дней')}`, `${n} day${n > 1 ? 's' : ''}`)}</span>${tr('',' left')}</span>${btn}</div>`)
-    + (HAS_BT ? '' : `<div class="note" style="text-align:center">${tr('Чтобы подключить браслет, открой Pulse в Bluefy','Open Pulse in Bluefy to connect the band')}</div>`);
+    + (HAS_BT ? '' : `<div class="note" style="text-align:center">${tr('Чтобы подключить браслет, открой эту страницу в Bluefy','Open this page in Bluefy to connect the band')}</div>`);
   $('dvLinks').innerHTML = (RAW.lines.length ? `<button class="tbtn" id="btRep">${tr('Отчёт','Report')}</button>` : '') + (BT.connected ? `<button class="tbtn" id="btOff">${tr('Отключить','Disconnect')}</button>` : '');
   if ($('btOn')) $('btOn').onclick = () => btConnect(true);
   if ($('btOff')) $('btOff').onclick = () => { userOff = true; try{ BT.dev.gatt.disconnect(); }catch(e){} if (BT.connected) onBtDisc(); };
@@ -2673,7 +2682,7 @@ function renderChip(){
 }
 function renderNow(){
   try{ estSleepAll(); }catch(e){}
-  applyLang(); sortDays(); renderChip();
+  applyLang(); sortDays(); renderChip(); putBrand($('wm'), 18, 14); document.title = brand();
   const v = view();
   if (v === 'home') renderHome();
   else if (v === 'food') renderFood();
@@ -2708,6 +2717,7 @@ function route(){
   $('back').hidden = v === 'device' || v === 'health' || (v === 'setup' && !S.birth);
   if (v === 'morning'){ qi = 0; renderQuick(); }
   if (v === 'notif' && VP.ready && !NOTI.pk[0]) notiRead();
+  $('mnRen').hidden = true;
   if (v === 'setup'){ si = 0; draft = null; renderSetup(); }
   window.scrollTo(0, 0);
   render();
