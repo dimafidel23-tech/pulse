@@ -20,15 +20,15 @@
 <style>
 /* Чёрный фон, три кольца, крупные узкие цифры, короткие подписи заглавными */
 :root{
-  --bg:#0b0f12; --card:#151b20; --card2:#222b32; --line:#262f36; --track:#262f36; --spent:#56626c;
+  --bg:#10161a; --card:#1f282e; --card2:#2c373e; --line:rgba(255,255,255,.09); --track:#364148; --spent:#66727b;
   --text:#fff; --body:#c6d0d7; --mute:#a3afb8; --dim:#7d8a94;
-  --g:#1fe57f; --y:#ffb13d; --r:#ff4d5e;
-  --strain:#2f9dff; --sleep:#8fb8d8; --sleepd:#547389; --pulse:#ff7d89; --food:#ffd23f;
+  --g:#00e59b; --rg:#16ec06; --y:#ffa52e; --r:#ff3b4e;
+  --strain:#0f97ef; --sleep:#7ba9c6; --sleepd:#547389; --pulse:#ff7d89; --food:#ffd23f;
   --font:Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;
   --display:"Barlow Semi Condensed",Montserrat,system-ui,sans-serif;
   color-scheme:dark;
 }
-html{background:#0b0f12 linear-gradient(#1b252c 0,#0b0f12 420px) no-repeat}
+html{min-height:100%;background:#10161a linear-gradient(#232e35,#10161a) no-repeat;background-size:100% 560px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{color:var(--text);font:500 15px/1.4 var(--font);-webkit-font-smoothing:antialiased}
@@ -36,42 +36,106 @@ button{color:inherit;font-family:inherit}
 .wrap{max-width:480px;margin:0 auto;padding-block:14px calc(104px + env(safe-area-inset-bottom,0px));padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
 
 /* шапка */
-header{position:relative;height:24px;display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+header{position:relative;height:32px;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 header.sub{justify-content:center;font-size:14px;color:var(--text)}
-.logo{margin:0;font-size:16px;font-weight:800;letter-spacing:.14em}
-.date{font-size:14px;font-weight:600;color:var(--body)}
-.date::first-letter{text-transform:uppercase}
+.ava{width:44px;height:44px;margin:-6px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer}
+.ava svg{box-sizing:content-box;padding:5px;border-radius:50%;background:#3a464e}
+.dnav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;background:rgba(0,0,0,.22);border-radius:9px}
+.dnav button{height:32px;min-width:36px;border:0;background:none;padding:0;font:600 20px/1 var(--font);cursor:pointer}
+.dnav button:disabled{color:var(--dim);opacity:.6}
+.dnav #dLbl{min-width:96px;padding:0 12px;border-radius:9px;background:#3a464e;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.wm,.rw{margin:0;text-align:center;font-weight:400;letter-spacing:.24em;color:#c4ced5}
+.wm{font-size:18px;text-indent:.24em}
+.rw{font-size:17px;text-indent:.24em;margin-bottom:8px}
 .ttl{background:none;border:0;padding:10px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.back{position:absolute;left:-14px;top:-10px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer}
-.devchip{display:flex;align-items:center;gap:7px;background:none;border:0;padding:12px 0 12px 12px;margin:-12px 0;font:600 17px/1 var(--display);cursor:pointer}
+.back{position:absolute;left:-14px;top:-6px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer}
+.mb{left:auto;right:-12px}
+.devchip #devDot{position:relative;left:-9px;top:-7px;margin-right:-8px;width:8px;height:8px;border-radius:50%}
+.devchip{display:flex;align-items:center;gap:6px;background:none;border:0;padding:10px 0 10px 10px;margin:-10px 0;font:600 15px/1 var(--display);color:var(--body);cursor:pointer}
 
 /* кольца */
 .ring{position:relative;display:block;flex:none}
 .ring svg{position:absolute;inset:0;width:100%;height:100%}
 .ring circle{fill:none}
 .ring .tr{stroke:var(--track)}
-.ring .gh{stroke:var(--spent)}
+.ring .gh{stroke:var(--spent)}.ring .sg{stroke:#7a868f}.ring .tk{stroke:#fff}
 .ring .ar,.ring .gh{transition:stroke-dashoffset 1s cubic-bezier(.22,.9,.3,1)}
 .ring .rt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ring .rn{font:700 33px/.95 var(--display);font-variant-numeric:tabular-nums}
-.ring .rn i{font-style:normal;font-size:.5em}
-.ring .rl{margin-top:7px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.r98{width:98px;height:98px}
-.r138{width:138px;height:138px}.r138 .rn{font-size:50px}
-.r226{width:226px;height:226px;margin:20px auto 0}.r226 .rn{font-size:78px}
-.rings3{display:flex;justify-content:space-between;align-items:flex-end;margin:26px 0 22px}
+.ring .rn i{font-style:normal;font-size:.56em}
+.ring .rl{margin-top:8px;font-size:13px;font-weight:700;max-width:164px;text-align:center;letter-spacing:.07em;text-transform:uppercase}
+.r104{width:104px;height:104px}.r104 .rn{font-size:31px}.r104 .rl{display:none}
+.r226{width:232px;height:232px;margin:16px auto 0}.r226 .rn{font-size:70px}
+.rings3{display:flex;justify-content:space-between;align-items:flex-end;margin:18px 0 22px}
 .rg{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center}
-.rg>span:not(.ring){margin-top:10px;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
-.rg small{margin-top:2px;font-size:13px;line-height:1.4;color:var(--mute);font-weight:500;white-space:nowrap;min-height:18px}
-@media (max-width:369px){.wrap{padding-left:14px;padding-right:14px}.r98{width:88px;height:88px}.r138{width:126px;height:126px}.rg>span:not(.ring){font-size:11px}}
+.rg{width:33.3%}
+.rg>span:not(.ring){margin-top:12px;font-size:11px;line-height:1.3;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+@media (max-width:369px){.wrap{padding-left:14px;padding-right:14px}.r104{width:94px;height:94px}.r104 .rn{font-size:28px}.rg>span:not(.ring){font-size:10px;letter-spacing:.02em}}
 
 /* общие блоки */
 .view{display:none}.view.on{display:block;animation:vin .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.card,.rows,.list{background:linear-gradient(#29343b,#1e272d)}
+.card{border-radius:10px;padding:14px 16px;margin-bottom:10px}
 .card h3{margin:0 0 4px;font-size:16px;font-weight:700}
 .sub{color:var(--body)}
-.kick{margin-bottom:8px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.kick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.chev{width:8px;height:8px;border:solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none;margin-right:3px}
+.ins{border:1.5px solid transparent;background:linear-gradient(#141c21,#141c21) padding-box,linear-gradient(110deg,#6d4fc4,#3f79a8 60%,#4fb6cc) border-box}
+.nt{position:relative;margin-top:26px}
+.nt::before{content:"";position:absolute;left:50%;top:-7px;margin-left:-8px;border:solid transparent;border-width:0 8px 7px;border-bottom-color:#29343b}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{width:100%;border:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;min-height:92px}
+.tile .kick{width:100%}
+.tile .kick{letter-spacing:.04em}
+.tv{display:flex;align-items:center;gap:10px}
+.tv b{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tv .num{font-size:27px}
+.tv small{display:block;font-size:12px;color:var(--mute)}
+.okb{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:5px;background:rgba(0,229,155,.18);color:var(--g)}
+.okb.no{background:rgba(255,165,46,.18);color:var(--y)}
+.act{display:flex;align-items:center;gap:12px;width:100%;padding:6px 14px 6px 6px;border:0;border-radius:8px;background:rgba(0,0,0,.2);text-align:left;cursor:pointer}
+.act+.act{margin-top:6px}
+.apill{display:flex;align-items:center;gap:7px;height:40px;min-width:88px;padding:0 12px;border-radius:7px;background:var(--sleep);color:#fff}
+.apill svg{width:19px;height:19px;fill:currentColor}
+.apill b{font:700 20px/1 var(--display)}
+.atm{padding-right:8px;border-right:2px solid var(--sleep);text-align:right;font:600 14px/1.35 var(--display);color:var(--body)}
+.ngt{display:grid;grid-template-columns:1fr 1fr}
+.ngt>*{border:0;padding:0;background:none;text-align:left}
+.ngt button{border-left:1px solid var(--line);padding-left:16px;cursor:pointer}
+.ngt .num{display:block;font-size:30px}
+.ngt small{display:block;margin-top:5px;font-size:13px;color:var(--mute)}
+.lbar{display:flex;align-items:center;gap:5px;margin:4px 0 14px;padding:9px 12px;border-radius:7px;background:rgba(0,0,0,.28);font-size:12px;color:var(--mute)}
+.lbar b{color:var(--text)}.lbar>span{margin-left:4px}
+.lbar.g{justify-content:space-between}
+.lbar.g>span{display:flex;align-items:center;gap:7px;margin:0}
+.lbar i{width:14px;height:4px;border-radius:2px}
+.sr text{font:700 13px var(--display)}
+.sr .ax{font:600 12px var(--font);fill:var(--mute)}
+.stg{display:flex;align-items:center;gap:10px;height:34px;font-size:13px;color:var(--body)}
+.stg>span:first-child{width:84px}
+.stg .sb{flex:1;height:8px;border-radius:3px;background:rgba(0,0,0,.28);overflow:hidden}
+.stg .sb i{display:block;height:100%;border-radius:3px}
+.stg em{width:34px;text-align:right;font-style:normal;color:var(--mute)}
+.stg b{width:38px;text-align:right;font:700 18px/1 var(--display);color:var(--text)}
+.agec{width:100%;border:0;cursor:pointer;display:grid;grid-template-columns:1fr 124px 1fr;align-items:center;text-align:center;padding:12px 10px}
+.as small{display:block;margin-top:5px;font-size:11px;line-height:1.35;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.orbw{position:relative;display:block;width:124px;height:124px}
+.orbw canvas{display:block;width:100%;height:100%}
+.orbw.big{width:320px;max-width:100%;height:auto;aspect-ratio:1;margin:0 auto}
+.ot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ot b{font:700 27px/1 var(--display)}
+.big .ot b{font-size:58px}
+.ot span{margin-top:8px;font-size:13px;line-height:1.35;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.ot em{margin-top:10px;font-style:normal;font-size:14px;font-weight:700}
+#agPace{margin-top:6px}
+.pace{position:relative;padding-top:32px}
+.pace>b{position:absolute;top:0;transform:translateX(-50%);font:700 25px/1 var(--display)}
+.ticks{position:relative;display:flex;justify-content:space-between;height:26px}
+.ticks i{width:1.5px;background:#46525a}.ticks i.m{background:#8b98a1}
+.ticks u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff}
+.pl{display:flex;justify-content:space-between;margin-top:8px;font:600 14px/1 var(--display);color:var(--mute)}
+.mr .t{font-size:14px;color:var(--mute);white-space:nowrap}
 .big{font-size:16px;font-weight:700}
 .big+.sub{margin-top:4px}
 h2{font-size:19px;font-weight:700;margin:26px 0 10px}
@@ -86,20 +150,21 @@ button.strip{cursor:pointer}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
 
 /* строки показателей */
-.rows{background:var(--card);border-radius:14px;padding:2px 16px;margin-bottom:10px}
+.rows{border-radius:10px;padding:2px 16px;margin-bottom:10px}
 .mr{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 button.mr{cursor:pointer}
 .mr:last-child{border-bottom:0}
 .mr.s{min-height:52px}
 .mr>svg:first-child,.mm>svg{width:22px;height:22px;flex:none;color:var(--mute)}
-.lb{flex:1;min-width:0;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.lb{flex:1;min-width:0;font-size:12px;line-height:1.3;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .lb small{display:block;margin-top:2px;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mute)}
 .mv{text-align:right;font:700 25px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mv small{display:block;margin-top:3px;font:600 15px/1 var(--display);color:var(--mute)}
 .mv.s{min-width:52px;font-size:22px}
+.mv em{font:500 13px/1 var(--font);color:var(--mute);margin-left:5px}
 .tri{width:12px;flex:none;text-align:right;line-height:0}
 .lv{display:flex;gap:3px}
-.lv i{width:18px;height:5px;border-radius:3px;background:#3a454d}
+.lv i{width:18px;height:4px;border-radius:2px;background:#46525a}
 .leg{display:flex;justify-content:space-between;padding:2px 0 14px;font-size:13px;color:var(--mute)}
 .leg span{display:flex;align-items:center;gap:7px}
 .leg i{width:14px;height:5px;border-radius:3px}
@@ -109,27 +174,19 @@ button.mr{cursor:pointer}
 .stop{border:0;border-radius:10px;background:var(--r);color:#fff;font:700 14px var(--font);height:40px;padding:0 14px;cursor:pointer}
 
 /* неделя */
-.wt{display:flex;align-items:center;gap:10px;width:100%;height:76px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
-.wt:last-child{border-bottom:0}
-.wt .n{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--body)}
-.wt .n b{display:block;margin-top:3px;font:700 27px/1 var(--display);color:var(--text);font-variant-numeric:tabular-nums}
-.wt svg{flex:none}
-.wt .d{width:80px;text-align:right;white-space:nowrap;font-size:13px;color:var(--mute)}
-.dl{display:block;font:700 21px/1.1 var(--display);margin-bottom:3px}
-.wbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;color:var(--body)}
-.wbh .num:first-of-type{color:var(--text)}
-.wb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end;text-align:center;height:134px;font-size:13px;line-height:1;color:var(--mute)}
-.wb b{display:block;margin-bottom:5px;font:600 15px/1 var(--display)}
-.wb i{display:block;border-radius:4px}
+.wb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;align-items:end;text-align:center;font-size:12px;line-height:1.3;color:var(--mute)}
+.wb>div{display:flex;flex-direction:column;justify-content:flex-end;height:162px;padding:6px 6px 5px;border-radius:8px}
+.wb b{display:block;margin:0 -6px 5px;font:700 14px/1 var(--display);color:var(--body)}
+.wb i{display:block;border-radius:3px}
 .wb span{display:block;margin-top:7px}
-.wb .now{color:var(--text)}
+.wb .now{color:var(--text);background:rgba(255,255,255,.07)}
 
 /* советы */
 .tp{display:flex;gap:12px;align-items:center;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
 .tp:first-child{border-top:0}
 .tp b{display:block;font-size:15px;font-weight:700}
 .tp div>span{font-size:14px;color:var(--body)}
-.list{background:var(--card);border-radius:14px;padding:2px 16px;margin-bottom:10px}
+.list{border-radius:10px;padding:2px 16px;margin-bottom:10px}
 .row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid var(--line);gap:10px}
 .row:first-child{border-top:0}
 .row .l{color:var(--body)}
@@ -159,6 +216,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--dim)}
 #alDays .chip{padding:8px 0}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin-top:10px}
 .seg button{flex:1;background:none;border:0;color:var(--mute);font:600 14px var(--font);padding:9px 4px;border-radius:8px;cursor:pointer}
+#alSmart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#alSmart .chip{padding:8px 4px}
+#alSmart small{display:block;margin:2px 0 0}
+.mr .seg button{padding:8px 11px}
+.sw input:disabled{cursor:default}
 .seg button.on{background:#fff;color:#0b0f12}
 .x{background:none;border:0;color:var(--mute);font-size:24px;cursor:pointer;width:40px;height:44px;margin-right:-12px;padding:0;line-height:1}
 .empty{color:var(--mute);font-size:14px;text-align:center;padding:16px 6px}
@@ -168,8 +230,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--dim)}
 .toast.on{opacity:1}
 
 /* низ */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#0c1013;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-nav a{color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 2px 10px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#12191e;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+nav a{color:var(--mute);text-decoration:none;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 2px 10px}
 nav a.on{color:var(--text)}
 nav svg{width:23px;height:23px}
 
@@ -240,27 +302,68 @@ nav svg{width:23px;height:23px}
 
 <div class="wrap">
   <header id="hdHome">
-    <h1 class="logo">PULSE</h1>
-    <span class="date" id="date"></span>
-    <button class="devchip" id="devChip" data-go="device" aria-label="Заряд браслета"><span id="devBat"></span><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><rect x=".75" y=".75" width="20" height="10.5" rx="3" fill="none" stroke="var(--mute)" stroke-width="1.5"/><rect id="devFill" x="3" y="3" width="0" height="6" rx="1.5"/><path d="M23 4v4" stroke="var(--mute)" stroke-width="1.5"/></svg></button>
+    <button class="ava" data-go="menu" aria-label="Меню" data-en-a="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.500 20c.8-4 3.900-6 7.500-6s6.700 2 7.500 6"/></svg></button>
+    <div class="dnav"><button id="dPrev" aria-label="Предыдущий день" data-en-a="Previous day">‹</button><button id="dLbl"></button><button id="dNext" aria-label="Следующий день" data-en-a="Next day">›</button></div>
+    <button class="devchip" id="devChip" data-go="device" aria-label="Браслет" data-en-a="Band"><span id="devBat"></span><svg width="17" height="24" viewBox="0 0 17 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7V3.500A2.500 2.500 0 0 1 6.500 1h4A2.500 2.500 0 0 1 13 3.500V7M4 17v3.500A2.500 2.500 0 0 0 6.500 23h4a2.500 2.500 0 0 0 2.500-2.500V17"/><rect x="2" y="7" width="13" height="10" rx="2.500"/></svg><i id="devDot"></i></button>
   </header>
   <header class="sub" id="hdSub" hidden>
-    <button class="back" id="back" aria-label="Назад"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2L2 9l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="back" id="back" aria-label="Назад" data-en-a="Back"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2L2 9l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="ttl" id="ttl"></button>
+    <button class="back mb" id="menuBtn" data-go="menu" aria-label="Меню" data-en-a="Menu" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
   </header>
   <div class="banner" id="banner" hidden></div>
 
   <!-- СЕГОДНЯ -->
   <section class="view" id="v-home">
+    <h1 class="wm">PULSE</h1>
     <div class="rings3">
-      <button class="rg" data-go="sleep"><span class="ring r98" id="rSleepH"></span><span>Сон</span><small id="hSl"></small></button>
-      <button class="rg" data-go="rec"><span class="ring r138" id="rRec"></span><span>Восстановление</span><small id="hRc"></small></button>
-      <button class="rg" data-go="load"><span class="ring r98" id="rStrainH"></span><span>Нагрузка</span><small id="hLd"></small></button>
+      <button class="rg" data-go="sleep"><span class="ring r104" id="rSleepH"></span><span data-en="Sleep">Сон</span></button>
+      <button class="rg" data-go="rec"><span class="ring r104" id="rRec"></span><span data-en="Recovery">Восстановление</span></button>
+      <button class="rg" data-go="load"><span class="ring r104" id="rStrainH"></span><span data-en="Strain">Нагрузка</span></button>
     </div>
-    <div class="card"><div class="big" id="hInT"></div><div class="sub" id="hInX"></div></div>
-    <div class="card" id="tips" style="padding-top:2px;padding-bottom:2px"></div>
-    <button class="card strip" data-go="sleep" id="hBed"></button>
-    <div id="hWeek"></div>
+    <div class="card" id="hIn"><div class="big" id="hInT"></div><div class="sub" id="hInX"></div></div>
+    <div class="two">
+      <button class="card tile" data-go="health"><span class="kick"><span data-en="Health">Здоровье</span><i class="chev"></i></span><span id="hHealth" class="tv"></span></button>
+      <button class="card tile" data-go="m-stress"><span class="kick"><span data-en="Stress">Стресс</span><i class="chev"></i></span><span id="hStress" class="tv"></span></button>
+    </div>
+    <h2 data-en="My day">Мой день</h2>
+    <div class="card" id="hAct"></div>
+    <div class="card" id="hNight"></div>
+    <div class="card" id="hSR"></div>
+  </section>
+
+  <!-- ЗДОРОВЬЕ -->
+  <section class="view" id="v-health">
+    <button class="card agec" data-go="age" id="hlAge"><span class="as" id="hlL"></span><span class="orbw"><canvas id="orbS"></canvas><span class="ot" id="hlO"></span></span><span class="as" id="hlP"></span></button>
+    <div class="card" style="padding-bottom:2px"><div class="kick"><span data-en="Health monitor">Показатели</span><span id="hlSum"></span></div><div id="hlList"></div></div>
+    <div id="tips"></div>
+  </section>
+
+  <!-- ФИЗИОЛОГИЧЕСКИЙ ВОЗРАСТ -->
+  <section class="view" id="v-age">
+    <div class="orbw big"><canvas id="orbB"></canvas><span class="ot" id="agO"></span></div>
+    <div id="agPace"></div>
+    <div class="card nt" id="agTxt"></div>
+    <div class="card" id="agList" style="padding-bottom:2px"></div>
+    <div class="note" style="text-align:center" data-en="An estimate from your sleep, steps, heart rate and weight. Not a medical result.">Оценка по сну, шагам, пульсу и весу. Не медицинское заключение.</div>
+  </section>
+
+  <!-- МЕНЮ -->
+  <section class="view" id="v-menu">
+    <div class="rows" id="mnList"></div>
+  </section>
+
+  <!-- БУДИЛЬНИК -->
+  <section class="view" id="v-alarm">
+    <div id="alList"></div>
+    <div class="card">
+      <input id="alTime" type="time" value="07:00" aria-label="Время" data-en-a="Time" style="font:700 46px var(--display);text-align:center;padding:10px">
+      <div class="chips" id="alDays" style="justify-content:center"></div>
+      <div class="note" style="text-align:center;margin-top:14px" data-en="If you fall asleep now, a cycle ends at">Если лечь сейчас, конец цикла в</div>
+      <div class="chips" id="alSmart" style="justify-content:center"></div>
+      <button class="btn" id="alAdd" style="margin-top:14px" data-en="Add">Добавить</button>
+    </div>
+    <div class="note" id="alSync" style="text-align:center"></div>
   </section>
 
   <!-- ПИТАНИЕ -->
@@ -361,25 +464,13 @@ nav svg{width:23px;height:23px}
   <!-- СОН -->
   <section class="view" id="v-sleep">
     <span class="ring r226" id="rSleep"></span>
-    <div class="rows" id="sleepList" style="margin-top:24px"></div>
-    <div class="card"><div class="big" id="slT"></div><div class="sub" id="slX"></div></div>
-    <div class="card strip" id="slBed"></div>
-    <div class="h2r"><h2>За 7 дней</h2><span>к прошлой неделе</span></div>
+    <div class="rows nt" id="sleepList"></div>
+    <div class="card ins"><div class="big" id="slT"></div><div class="sub" id="slX"></div></div>
+    <div class="card" id="slStages"></div>
     <div class="card" id="sleepChart"></div>
-    <div class="h2r"><h2>Доспал</h2><b class="num" id="napV"></b></div>
-    <div class="chips" id="napChips" style="margin-top:0"></div>
-    <h2 id="alarms">Будильник</h2>
-    <div id="alList"></div>
-    <div class="card">
-      <input id="alTime" type="time" value="07:00" aria-label="Время" style="font:700 46px var(--display);text-align:center;padding:10px">
-      <div class="chips" id="alDays" style="justify-content:center"></div>
-      <div class="note" style="text-align:center;margin-top:14px">Если лечь сейчас, конец цикла в</div>
-      <div class="chips" id="alSmart" style="justify-content:center"></div>
-      <button class="btn" id="alAdd" style="margin-top:14px">Добавить</button>
-    </div>
-    <div class="note" id="alSync" style="text-align:center"></div>
+    <div class="card"><div class="kick"><span data-en="Nap">Дневной сон</span><b class="num" id="napV"></b></div>
+    <div class="chips" id="napChips" style="margin-top:0"></div></div>
   </section>
-
 
   <!-- УТРЕННИЙ ВВОД -->
   <section class="view" id="v-morning">
@@ -396,7 +487,7 @@ nav svg{width:23px;height:23px}
   <!-- ПОКАЗАТЕЛЬ -->
   <section class="view" id="v-metric">
     <div class="card">
-      <div class="daynav"><button id="mPrev" aria-label="Предыдущий день">‹</button><span id="mDay"></span><button id="mNext" aria-label="Следующий день">›</button></div>
+      <div class="daynav"><button id="mPrev" aria-label="Предыдущий день" data-en-a="Previous day">‹</button><span id="mDay"></span><button id="mNext" aria-label="Следующий день" data-en-a="Next day">›</button></div>
       <div class="bignum"><b id="mVal">—</b><span id="mUnit"></span></div>
       <span class="pill" id="mZone"></span>
       <div style="height:10px"></div>
@@ -405,13 +496,13 @@ nav svg{width:23px;height:23px}
       <div class="stats3" id="mStats"></div>
       <div id="mMeasure"></div>
     </div>
-    <h2>По дням</h2>
+    <h2 data-en="By day">По дням</h2>
     <div class="card">
-      <div class="seg" id="mRange" style="margin-top:0"><button data-r="7" class="on">7 дней</button><button data-r="30">30 дней</button></div>
+      <div class="seg" id="mRange" style="margin-top:0"><button data-r="7" class="on" data-en="7 days">7 дней</button><button data-r="30" data-en="30 days">30 дней</button></div>
       <div style="height:10px"></div>
       <div id="mDays"></div>
     </div>
-    <h2>Зоны</h2>
+    <h2 data-en="Zones">Зоны</h2>
     <div class="rows" id="mZones"></div>
     <div class="note" id="mNote"></div>
   </section>
@@ -419,23 +510,21 @@ nav svg{width:23px;height:23px}
   <!-- ВОССТАНОВЛЕНИЕ -->
   <section class="view" id="v-rec">
     <span class="ring r226" id="rRecBig"></span>
-    <div class="rows" id="rcList" style="margin-top:24px"></div>
-    <div class="card"><div class="big" id="rcT"></div><div class="sub" id="rcX"></div></div>
-    <div class="h2r"><h2>За 7 дней</h2><span>к прошлой неделе</span></div>
+    <div class="rows nt" id="rcList"></div>
+    <div class="card ins"><div class="big" id="rcT"></div><div class="sub" id="rcX"></div></div>
     <div class="card" id="rcWeek"></div>
   </section>
 
   <!-- НАГРУЗКА -->
   <section class="view" id="v-load">
     <span class="ring r226" id="rLoad"></span>
-    <div class="card" style="margin-top:24px"><div class="big" id="ldT"></div><div class="sub" id="ldX"></div></div>
-    <div class="h2r"><h2>За 7 дней</h2><span>к прошлой неделе</span></div>
+    <div class="rows nt" id="ldList"></div>
+    <div class="card ins"><div class="big" id="ldT"></div><div class="sub" id="ldX"></div></div>
     <div class="card" id="ldWeek"></div>
-    <h2>Цель на день</h2>
-    <div class="seg" id="ldLevel" style="margin-top:0"></div>
   </section>
 
   <!-- ЭКГ -->
+
 
   <section class="view" id="v-ecg">
     <div class="card">
@@ -445,9 +534,9 @@ nav svg{width:23px;height:23px}
       <div class="btns"><button class="btn" id="eBtn">Записать ЭКГ</button></div>
       <div class="sub" id="eHint" style="margin-top:10px"></div>
     </div>
-    <h2>Записи</h2>
+    <h2 data-en="Recordings">Записи</h2>
     <div class="list" id="eList"></div>
-    <div class="note">ЭКГ с браслета — не медицинский диагноз. Если что-то беспокоит, обратись к врачу.</div>
+    <div class="note" data-en="A band ECG is not a medical diagnosis. If something worries you, see a doctor.">ЭКГ с браслета — не медицинский диагноз. Если что-то беспокоит, обратись к врачу.</div>
   </section>
 
   <!-- ПЕРВЫЙ ЗАПУСК -->
@@ -456,23 +545,32 @@ nav svg{width:23px;height:23px}
       <div class="qdots" id="sdots"></div>
       <div class="q" id="sLabel"></div>
       <div class="sub" id="sHint"></div>
-      <input id="sInput" aria-label="Значение">
+      <input id="sInput" aria-label="Значение" data-en-a="Value">
       <div class="sub" id="sAge"></div>
-      <div class="btns"><button class="btn ghost" id="sPrev">Назад</button><button class="btn" id="sNext">Далее</button></div>
-      <button class="btn ghost" id="sImp" hidden style="margin-top:8px">Перенести из Bluefy</button>
+      <div class="btns"><button class="btn ghost" id="sPrev" data-en="Back">Назад</button><button class="btn" id="sNext">Далее</button></div>
+      <button class="btn ghost" id="sImp" hidden style="margin-top:8px" data-en="Move from Bluefy">Перенести из Bluefy</button>
     </div>
   </section>
 
   <!-- УСТРОЙСТВО -->
   <section class="view" id="v-device">
-    <div class="grid" id="dvRen" hidden style="grid-template-columns:1fr auto;margin-top:0"><input id="dvNameIn" maxlength="16" placeholder="Loop" aria-label="Название"><button class="btn sm" id="dvNameSave">Готово</button></div>
+    <div class="grid" id="dvRen" hidden style="grid-template-columns:1fr auto;margin-top:0"><input id="dvNameIn" maxlength="16" placeholder="Loop" aria-label="Название" data-en-a="Name"><button class="btn sm" id="dvNameSave" data-en="Done">Готово</button></div>
     <span class="ring r226" id="dvRing"></span>
     <div id="dvState" style="margin:16px 0 22px;display:flex;align-items:center;justify-content:center;gap:9px"></div>
     <div id="dvConn"></div>
-    <div class="h2r"><h2>Измерить</h2><span id="dvHint"></span></div>
+    <div class="h2r"><h2 data-en="Measure">Измерить</h2><span id="dvHint"></span></div>
     <div class="rows" id="dvSensors"></div>
     <div id="dvLinks" style="display:flex"></div>
     <textarea id="btRepBox" readonly hidden style="height:120px;font:12px ui-monospace,monospace;margin-top:10px" aria-label="Отчёт"></textarea>
+  </section>
+
+  <!-- УВЕДОМЛЕНИЯ (только в приложении для iPhone) -->
+  <section class="view" id="v-notif">
+    <h2 style="margin-top:6px" data-en="On the band">На браслет</h2>
+    <div class="rows" id="nfBand"></div>
+    <h2 data-en="From Pulse">От Pulse</h2>
+    <div class="rows" id="nfOwn"></div>
+    <div id="nfDeny"></div>
   </section>
 
   <!-- НАСТРОЙКИ -->
@@ -506,14 +604,17 @@ nav svg{width:23px;height:23px}
 </div>
 
 <nav aria-label="Разделы">
-  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4Z"/></svg>Сегодня</a>
-  <a href="#device" data-v="device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V3h8v4M8 17v4h8v-4M6 7h12v10H6Z"/></svg>Устройство</a>
-  <a href="#sleep" data-v="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>Сон</a>
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4Z"/></svg><span data-en="Home">Сегодня</span></a>
+  <a href="#health" data-v="health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20S3.500 15 3.500 9A4.600 4.600 0 0 1 12 6.600 4.600 4.600 0 0 1 20.500 9C20.500 15 12 20 12 20Z"/><path d="M7 12h2.500l1.500-3 2 5 1.300-2H17"/></svg><span data-en="Health">Здоровье</span></a>
+  <a href="#sleep" data-v="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/></svg><span data-en="Sleep">Сон</span></a>
+  <a href="#device" data-v="device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V3h8v4M8 17v4h8v-4M6 7h12v10H6Z"/></svg><span data-en="Device">Устройство</span></a>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 const $ = id => document.getElementById(id);
+// интерфейс на двух языках: tr('по-русски', 'in English')
+const tr = (ru, en) => S.lang === 'en' ? en : ru, LOC = () => tr('ru-RU', 'en-US');
 const qa = (s, r=document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -523,7 +624,7 @@ const r0 = v => Math.round(v);
 const keyOf = d => { const x = new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
 const todayKey = () => keyOf(new Date());
 const keyOff = n => { const d = new Date(todayKey()+'T12:00'); d.setDate(d.getDate()-n); return keyOf(d); };
-const fmtD = s => `${s.slice(8)}.${s.slice(5,7)}`;
+const fmtD = s => tr(`${s.slice(8)}.${s.slice(5,7)}`, `${s.slice(5,7)}/${s.slice(8)}`);
 const toMin = t => { if (!t) return null; const [h,m] = String(t).split(':').map(Number); return isNaN(h) ? null : h*60+(m||0); };
 const hm = m => { m = ((Math.round(m)%1440)+1440)%1440; return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; };
 const fmtH = m => m==null ? '—' : `${Math.floor(m/60)} ч ${String(Math.round(m%60)).padStart(2,'0')} м`;
@@ -590,7 +691,7 @@ async function writeDoc(key){
   }catch(e){
     busy[key] = false;
     if (e && e.code === 'unavailable'){ setTimeout(() => writeDoc(key), 1500 + Math.random()*1000); return; }
-    toast(e && e.code === 'quota_exceeded' ? 'Хранилище заполнено' : 'Не удалось сохранить');
+    toast(e && e.code === 'quota_exceeded' ? 'Хранилище заполнено' : tr('Не удалось сохранить','Could not save'));
     return;
   }
   busy[key] = false;
@@ -676,14 +777,23 @@ function trimpDay(d){
   const rest = dayVal(d,'rhr') || restHr(); let t = 0;
   for (const w of (d.workouts||[])) if (w.min) t += trimpOf(w.min, w.hr || rest + (maxHr()-rest)*0.55, rest);
   t += (d.gym||[]).length * 2;
-  const st = dayVal(d,'steps'); if (st) t += clamp(st/1000*1.5, 0, 25);
-  return t;
+  const st = dayVal(d,'steps'); if (st) t += clamp(st/1000*3, 0, 40);
+  return Math.max(t, zonesOf(d).t);   // по пульсу за день или по шагам — что больше
 }
 const strainOf = d => toStrain(trimpDay(d));
+// пульс за день: минуты в зонах 1–3 (40–80% запаса пульса) и 4–5 (от 80%), t — вклад в нагрузку, n — сколько замеров
+const ZC = new WeakMap();
+function zonesOf(d){
+  const a = (d && d.samples && d.samples.hr) || []; if (!a.length) return { lo:0, hi:0, t:0, n:0 };
+  const L = a[a.length-1], sig = [a.length, L[0], L[1], d.rhr, S.birth].join(), c = ZC.get(d); if (c && c.sig === sig) return c;
+  const rest = dayVal(d,'rhr') || 62, top = maxHr() - rest, z = { sig, lo:0, hi:0, t:0, n:a.length };
+  a.forEach((p, i) => { const q = a[i+1], dt = q ? clamp(q[0]-p[0], 1, 10) : 5, x = (p[1]-rest)/top; if (x >= .8) z.hi += dt; else if (x >= .4) z.lo += dt; if (x >= .3) z.t += trimpOf(dt, p[1], rest); });
+  ZC.set(d, z); return z;
+}
 function needParts(idx){
-  const prev = DL[idx-1], base = needBase(), load = prev ? r0(strainOf(prev)*4) : 0;
+  const prev = DL[idx-1], base = needBase(), load = prev ? r0(strainOf(prev)*2) : 0;
   let debt = 0;
-  for (let i = Math.max(0, idx-7); i < idx; i++){ const m = sleepMin(DL[i]); if (m==null) continue; const p = DL[i-1]; debt += Math.max(0, base + (p ? strainOf(p)*4 : 0) - m); }
+  for (let i = Math.max(0, idx-7); i < idx; i++){ const m = sleepMin(DL[i]); if (m==null) continue; const p = DL[i-1]; debt += Math.max(0, base + (p ? strainOf(p)*2 : 0) - m); }
   debt = Math.min(60, r0(debt*0.2));
   return { base, load, debt, total: base+load+debt };
 }
@@ -749,15 +859,15 @@ function recState(){
   const r = recovery(currentIdx()); return { m: r, now: r };
 }
 const recNow = () => recState().now;
-const recColor = r => r == null ? 'var(--dim)' : r >= 67 ? 'var(--g)' : r >= 34 ? 'var(--y)' : 'var(--r)';
+const recColor = r => r == null ? 'var(--dim)' : r >= 67 ? 'var(--rg)' : r >= 34 ? 'var(--y)' : 'var(--r)';
 function usual(k, idx){ const p = DL.slice(Math.max(0, idx-14), idx).map(d=>dayVal(d,k)).filter(v=>v!=null); return p.length < 3 ? null : avg(p); }
 function illness(idx){
   const d = DL[idx], r = []; if (!d) return r;
   const v = k => dayVal(d, k), rh = usual('rhr', idx), hv = usual('hrv', idx), tp = usual('temp', idx), sp = usual('spo2', idx);
-  if (rh && v('rhr') != null && v('rhr') >= rh + 5) r.push(`пульс в покое выше обычного на ${r0(v('rhr')-rh)}`);
-  if (hv && v('hrv') != null && v('hrv') <= hv*0.8) r.push(`ВСР ниже обычного на ${r0((1-v('hrv')/hv)*100)}%`);
-  if (tp && v('temp') != null && v('temp') >= tp + 0.5) r.push(`температура кожи выше обычной на ${(v('temp')-tp).toFixed(1)}°`);
-  if (sp && v('spo2') != null && v('spo2') <= sp - 2) r.push('кислород ниже обычного');
+  if (rh && v('rhr') != null && v('rhr') >= rh + 5) r.push(tr(`пульс в покое выше обычного на ${r0(v('rhr')-rh)}`, `resting heart rate is ${r0(v('rhr')-rh)} above usual`));
+  if (hv && v('hrv') != null && v('hrv') <= hv*0.8) r.push(tr(`ВСР ниже обычного на ${r0((1-v('hrv')/hv)*100)}%`, `HRV is ${r0((1-v('hrv')/hv)*100)}% below usual`));
+  if (tp && v('temp') != null && v('temp') >= tp + 0.5) r.push(tr(`температура кожи выше обычной на ${dec(v('temp')-tp)}°`, `skin temperature is ${dec(v('temp')-tp)}° above usual`));
+  if (sp && v('spo2') != null && v('spo2') <= sp - 2) r.push(tr('кислород ниже обычного', 'blood oxygen is below usual'));
   return r;
 }
 // «текущий» день: сегодня, а если сегодня пусто — последний день с данными
@@ -765,18 +875,18 @@ function currentIdx(){ let i = DL.length-1; while (i > 0 && !hasData(DL[i])) i--
 
 // ================= зоны показателей =================
 const METRICS = {
-  hr:     { name:'Пульс в покое', short:'Пульс', unit:'уд/мин', sample:'hr', daily:'rhr', input:'уд/мин' },
-  hrv:    { name:'ВСР', short:'ВСР', unit:'мс', sample:'hrv', daily:'hrv', input:'мс' },
-  spo2:   { name:'Кислород', short:'Кислород', unit:'%', sample:'spo2', daily:'spo2', input:'%' },
-  bp:     { name:'Давление', short:'Давление', unit:'мм рт.ст.', sample:'bp', daily:'bp', input:'126/69' },
-  temp:   { name:'Температура', short:'Темп.', unit:'°C', sample:'temp', daily:'temp', input:'°C' },
-  stress: { name:'Стресс', short:'Стресс', unit:'', sample:'stress', daily:'stress', input:'0–100' }
+  hr:     { get name(){ return tr('Пульс в покое','Resting heart rate'); }, get unit(){ return tr('уд/мин','bpm'); }, sample:'hr', daily:'rhr' },
+  hrv:    { get name(){ return tr('ВСР','HRV'); }, get unit(){ return tr('мс','ms'); }, sample:'hrv', daily:'hrv' },
+  spo2:   { get name(){ return tr('Кислород','Blood oxygen'); }, unit:'%', sample:'spo2', daily:'spo2' },
+  bp:     { get name(){ return tr('Давление','Blood pressure'); }, unit:'', sample:'bp', daily:'bp' },
+  temp:   { get name(){ return tr('Температура','Temperature'); }, unit:'°C', sample:'temp', daily:'temp' },
+  stress: { get name(){ return tr('Стресс','Stress'); }, unit:'', sample:'stress', daily:'stress' }
 };
 const VITALS = ['hr','hrv','spo2','bp','temp','stress'];
 const ZCOL = { g:'var(--g)', y:'var(--y)', r:'var(--r)' };
-const ZTXT = { g:'Идеально', y:'Удовлетворительно', r:'Плохо' };
+const ZTXT = { get g(){ return tr('Идеально','Optimal'); }, get y(){ return tr('Удовлетворительно','Fair'); }, get r(){ return tr('Плохо','Poor'); } };
 const parseBp = v => { const m = String(v||'').match(/(\d{2,3})\D+(\d{2,3})/); return m ? [Number(m[1]), Number(m[2])] : null; };
-function fmtVal(k, v){ if (v==null) return '—'; if (k==='bp') return v.join('/'); return k==='temp' ? Number(v).toFixed(1).replace('.', ',') : String(r0(v)); }
+function fmtVal(k, v){ if (v==null) return '—'; if (k==='bp') return v.join('/'); return k==='temp' ? dec(v) : String(r0(v)); }
 function zone(k, v){
   if (v == null) return null;
   switch (k){
@@ -803,104 +913,92 @@ function zoneBands(k){
   return [];
 }
 function zoneText(k){
+  const or = tr(' или ', ' or '), hi = tr('выше ', 'above '), lo = tr('ниже ', 'below '), from = tr('от ', 'from ');
   switch (k){
-    case 'rhr': return { g:'50–75', y:'76–90 или 45–49', r:'выше 90 или ниже 45' };
-    case 'hrv': { const n = hrvRef(); return { g:`от ${r0(n*0.85)}`, y:`${r0(n*0.6)}–${r0(n*0.85)}`, r:`ниже ${r0(n*0.6)}` }; }
-    case 'spo2': return { g:'95–100', y:'92–94', r:'ниже 92' };
-    case 'temp': return { g:'36.0–37.2', y:'35.5–35.9 или 37.3–37.8', r:'ниже 35.5 или выше 37.8' };
-    case 'stress': return { g:'до 50', y:'51–75', r:'выше 75' };
-    case 'bp': return { g:'90–129 / 60–84', y:'130–139 / 85–89', r:'от 140/90' };
+    case 'rhr': return { g:'50–75', y:`76–90${or}45–49`, r:`${hi}90${or}${lo}45` };
+    case 'hrv': { const n = hrvRef(); return { g:from + r0(n*0.85), y:`${r0(n*0.6)}–${r0(n*0.85)}`, r:lo + r0(n*0.6) }; }
+    case 'spo2': return { g:'95–100', y:'92–94', r:lo + '92' };
+    case 'temp': return { g:`${dec(36)}–${dec(37.2)}`, y:`${dec(35.5)}–${dec(35.9)}${or}${dec(37.3)}–${dec(37.8)}`, r:`${lo}${dec(35.5)}${or}${hi}${dec(37.8)}` };
+    case 'stress': return { g:tr('до 50','up to 50'), y:'51–75', r:hi + '75' };
+    case 'bp': return { g:'90–129 / 60–84', y:'130–139 / 85–89', r:from + '140/90' };
   }
   return { g:'', y:'', r:'' };
 }
-const ZNOTE = {
-  rhr:'Для хорошей формы ориентир — до 75. У тренированных людей бывает 45–55, это нормально.',
-  hrv:'Норма ВСР зависит от возраста и сильно отличается у разных людей. Важнее, как он меняется день ото дня.',
-  spo2:'Норма — 95–100%. Браслет на запястье может ошибаться на 1–3%.',
-  bp:'Браслет без манжеты мерит давление приблизительно. Для решений используй тонометр.',
-  temp:'Браслет пересчитывает температуру запястья в температуру тела. Норма — 36.0–37.2 °C.',
-  stress:'Шкала 0–100: до 50 — спокойное состояние, выше 75 — сильное напряжение.'
-};
-
 // ================= рисование =================
-// Кольцо: el — <span class="ring">. val — число в центре (null → «—»), o.ghost — потраченная часть, o.spin — идёт связь.
+// Кольцо: pct — заполнение в %, o.v — число в центре (по умолчанию pct), o.dec — знаков после запятой, o.unit — единица,
+// o.ghost — потраченная часть, o.seg = [от, до, цель] — серый участок с меткой, o.spin — идёт связь.
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function ring(el, val, color, o={}){
+const dec = (v, n = 1) => tr(Number(v).toFixed(n).replace('.', ','), Number(v).toFixed(n));
+function ring(el, pct, color, o={}){
   if (!el._c){
-    const big = el.classList.contains('r226'), mid = el.classList.contains('r138');
-    const sz = big ? 226 : mid ? 138 : 98, w = big ? 14 : mid ? 11 : 8, r = (sz-w)/2, h = sz/2, c = el._c = 2*Math.PI*r;
+    const big = el.classList.contains('r226'), sz = big ? 226 : 104, w = big ? 13 : 7, r = (sz-w)/2, h = sz/2, c = el._c = 2*Math.PI*r;
     const arc = k => `<circle class="${k}" cx="${h}" cy="${h}" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c}"/>`;
-    el.innerHTML = `<svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><g stroke-width="${w}" transform="rotate(-90 ${h} ${h})"><circle class="tr" cx="${h}" cy="${h}" r="${r}"/>${arc('gh')}${arc('ar')}</g><circle class="spin" cx="${h}" cy="${h}" r="${r}" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="${c*0.12} ${c}" style="display:none"/></svg><span class="rt"><span class="rn"><b></b><i>%</i></span>${o.label ? `<span class="rl">${o.label}</span>` : ''}</span>`;
+    el.innerHTML = `<svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><g stroke-width="${w}" transform="rotate(-90 ${h} ${h})"><circle class="tr" cx="${h}" cy="${h}" r="${r}"/>${arc('gh')}<circle class="sg" cx="${h}" cy="${h}" r="${r}"/>${arc('ar')}<circle class="tk" cx="${h}" cy="${h}" r="${r}"/></g><circle class="spin" cx="${h}" cy="${h}" r="${r}" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="${c*0.12} ${c}" style="display:none"/></svg><span class="rt">${big ? '<span class="rw">PULSE</span>' : ''}<span class="rn"><b></b><i></i></span><span class="rl"></span></span>`;
     void el.getBoundingClientRect();
   }
-  const q = s => el.querySelector(s), off = p => el._c * (1 - clamp(p || 0, 0, 100)/100), n = q('.rn b');
-  q('.ar').style.stroke = color; q('.ar').style.strokeDashoffset = off(val); q('.gh').style.strokeDashoffset = off(o.ghost);
+  const q = s => el.querySelector(s), c = el._c, off = p => c * (1 - clamp(p || 0, 0, 100)/100), n = q('.rn b'), val = pct == null ? null : o.v ?? pct, dg = o.dec || 0;
+  q('.ar').style.stroke = color; q('.ar').style.strokeDashoffset = off(pct); q('.gh').style.strokeDashoffset = off(o.ghost);
+  const sg = o.seg; q('.sg').style.display = q('.tk').style.display = sg ? '' : 'none';
+  if (sg){ const L = (sg[1]-sg[0])/100*c; q('.sg').style.strokeDasharray = `${L} ${c-L}`; q('.sg').style.strokeDashoffset = -sg[0]/100*c; q('.tk').style.strokeDasharray = `2.500 ${c-2.500}`; q('.tk').style.strokeDashoffset = -sg[2]/100*c + 1.250; }
   q('.spin').style.display = o.spin ? '' : 'none';
-  q('.rn i').hidden = val == null;
+  q('.rn i').textContent = val == null ? '' : o.unit ?? '%'; q('.rl').textContent = o.label || '';
   cancelAnimationFrame(el._raf);
-  const from = el._v || 0; el._v = val || 0;
+  const from = el._v || 0, put = v => { n.textContent = dg ? dec(v, dg) : r0(v); }; el._v = val || 0;
   if (val == null){ n.textContent = '—'; return; }
-  if (REDUCED || document.hidden || from === val){ n.textContent = val; return; }
-  const t0 = performance.now(), step = now => { const k = clamp((now - t0)/900, 0, 1); n.textContent = r0(from + (val - from)*(1 - Math.pow(1-k, 3))); if (k < 1) el._raf = requestAnimationFrame(step); };
+  if (REDUCED || document.hidden || from === val){ put(val); return; }
+  const t0 = performance.now(), step = now => { const k = clamp((now - t0)/900, 0, 1); put(from + (val - from)*(1 - Math.pow(1-k, 3))); if (k < 1) el._raf = requestAnimationFrame(step); };
   el._raf = requestAnimationFrame(step);
 }
 // ---- мелкие детали экранов ----
 const svgI = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const clock = m => { m = r0(m); return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`; };
-const thou = n => r0(n).toLocaleString('ru-RU');
+const thou = n => r0(n).toLocaleString(LOC());
 const plural = (n, a, b, c) => { const x = Math.abs(n) % 100, y = x % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const listRu = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' и ' + a[a.length-1];
-const dayName = k => k === todayKey() ? 'Сегодня' : k === keyOff(1) ? 'Вчера' : new Date(k+'T12:00').toLocaleDateString('ru-RU', { day:'numeric', month:'long' });
-const strip = b => `<span>Отбой <span class="num">${hm(b.bed)}</span></span><span>Подъём <span class="num">${hm(b.wake)}</span></span>`;
-// ---- неделя к прошлой неделе ----
-// off — с какого дня назад считать (шаги — со вчера: сегодняшний день ещё не закончен); up — что лучше: больше (1) или меньше (−1)
-const TREND = {
-  rec:   { n:'Восстановление', go:'rec', c:'var(--g)', off:0, up:1, eps:2, bad:15, f:(d,k) => k === todayKey() && !wokeToday(d) ? null : morningRec(d), v:x => r0(x) + '%', d:(a,b) => r0(a) - r0(b), u:'%' },
-  sleep: { n:'Сон', go:'sleep', c:'var(--sleep)', off:0, up:1, eps:10, bad:60, f:d => nightMin(d) == null ? null : sleepMin(d), v:clock, d:(a,b) => r0(a) - r0(b), u:' <small>мин</small>' },
-  rhr:   { n:'Пульс в покое', go:'m-hr', c:'var(--pulse)', off:0, up:-1, eps:1, bad:6, f:d => dayVal(d,'rhr'), v:x => String(r0(x)), d:(a,b) => r0(a) - r0(b), u:'' },
-  steps: { n:'Шаги', go:'load', c:'var(--strain)', off:1, up:1, eps:5, bad:50, f:d => dayVal(d,'steps'), v:x => thou(r0(x/100)*100), d:(a,b) => r0((a-b)/Math.max(1,b)*100), u:'%' }
-};
-function trend(k){
-  const T = TREND[k], at = o => { const l = []; for (let i = 6; i >= 0; i--){ const key = keyOff(o + i); l.push(T.f(days[key], key)); } return l; };
-  const cur = at(T.off), has = l => l.filter(v => v != null), a = has(cur), b = has(at(T.off + 7));
-  const x = { T, cur, avg: avg(a), prev: b.length >= 3 ? avg(b) : null, delta: null, s: null };
-  if (a.length >= 3 && x.prev != null){
-    x.delta = T.d(x.avg, x.prev); x.s = Math.abs(x.delta) < T.eps ? 0 : Math.sign(x.delta) * T.up;
-    x.col = x.s === 0 ? 'var(--mute)' : x.s > 0 ? 'var(--g)' : Math.abs(x.delta) >= T.bad ? 'var(--r)' : 'var(--y)';
-  }
-  return x;
+const listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + tr(' и ', ' and ') + a[a.length-1];
+const dayLabel = k => k === todayKey() ? tr('Сегодня', 'Today') : k === keyOff(1) ? tr('Вчера', 'Yesterday') : new Date(k+'T12:00').toLocaleDateString(LOC(), { weekday:'short', day:'numeric', month:'short' }).replace('.', '');
+// стрелка к среднему: dir — что лучше, больше (1) или меньше (−1); отличие до 5% — «как обычно»
+const TRI = { up:'M5 0L10 8H0Z', dn:'M0 0H10L5 8Z' };
+function arrow(v, u, dir){
+  if (v == null || u == null) return '<span class="tri"></span>';
+  const df = v - u, flat = Math.abs(df) <= Math.abs(u)*0.05;
+  return `<span class="tri"><svg width="10" height="8" viewBox="0 0 10 8" aria-hidden="true">${flat ? '<circle cx="5" cy="4" r="3" fill="var(--dim)"/>' : `<path d="${df > 0 ? TRI.up : TRI.dn}" fill="${df*dir > 0 ? 'var(--g)' : 'var(--y)'}"/>`}</svg></span>`;
 }
-const deltaTxt = x => `${x.delta > 0 ? '+' : x.delta < 0 ? '−' : ''}${Math.abs(x.delta)}${x.T.u}`;
-function spark(x){
-  const P = x.cur.map((v, i) => [4 + i*74/6, v]).filter(p => p[1] != null);
-  if (P.length < 3) return '<svg width="84" height="40"></svg>';
-  const vs = P.map(p => p[1]).concat(x.prev == null ? [] : [x.prev]), lo = Math.min(...vs), sp = Math.max(...vs) - lo, Y = v => (sp ? 35 - (v-lo)/sp*30 : 20).toFixed(1), z = P[P.length-1];
-  return `<svg width="84" height="40" viewBox="0 0 84 40" aria-hidden="true">${x.prev == null ? '' : `<path d="M2 ${Y(x.prev)}H82" stroke="#66737d" stroke-width="1.5" stroke-dasharray="3 4"/>`}<path d="${P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + Y(p[1])).join('')}" fill="none" style="stroke:${x.T.c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${z[0].toFixed(1)}" cy="${Y(z[1])}" r="4" style="fill:${x.T.c}"/></svg>`;
+const avgLeg = () => `<div class="lbar"><svg width="10" height="8" viewBox="0 0 10 8" aria-hidden="true"><path d="${TRI.up}" fill="var(--g)"/></svg><svg width="10" height="8" viewBox="0 0 10 8" aria-hidden="true"><path d="${TRI.dn}" fill="var(--y)"/></svg><span>${tr('<b>День</b> к среднему за 30 дней', '<b>Day</b> vs. prior 30 days')}</span></div>`;
+// какой день открыт: 0 — сегодня, 1 — вчера…
+let dOff = 0;
+const selK = () => keyOff(dOff);
+function daySel(){
+  if (!dOff){ const idx = currentIdx(); return { today:true, idx, d:DL[idx], RS:recState(), sd:tdy() }; }
+  const d = days[selK()], idx = d ? DL.indexOf(d) : -1, m = d ? morningRec(d) : null;
+  return { today:false, idx, d, RS:{ m, now:m, d }, sd:d || { date:selK() } };
 }
-function renderWeek(el){
-  const X = Object.keys(TREND).map(trend).filter(x => x.avg != null);
-  if (!X.length){ el.innerHTML = ''; return; }
-  const W1 = ['','один','два','три','четыре'], W2 = ['','','двух','трёх','четырёх'], C = X.filter(x => x.s != null), n = C.length, up = C.filter(x => x.s > 0).length, dn = C.filter(x => x.s < 0).length;
-  const say = (k, one, many) => k === n ? `${many} все показатели` : `${k === 1 ? one : many} ${W1[k]} ${plural(k, 'показатель', 'показателя', 'показателей')} из ${W2[n]}`;
-  const H = n < 2 ? ['Неделя', 'Сравнение появится, когда наберётся две недели данных']
-    : up > dn ? ['Неделя лучше прошлой', say(up, 'Улучшился', 'Улучшились')] : dn > up ? ['Неделя слабее прошлой', say(dn, 'Ухудшился', 'Ухудшились')]
-    : ['Неделя как прошлая', up ? 'Часть показателей лучше, часть хуже' : 'Показатели на прежнем уровне'];
-  el.innerHTML = `<h2>За 7 дней</h2><div class="card" style="padding-bottom:2px"><div class="big">${H[0]}</div><div class="sub" style="margin-top:2px">${H[1]}</div>${X.map(x =>
-    `<button class="wt" data-go="${x.T.go}"><span class="n">${x.T.n}<b>${x.T.v(x.avg)}</b></span>${spark(x)}<span class="d">${x.delta == null ? '' : `<span class="dl" style="color:${x.col}">${deltaTxt(x)}</span>было ${x.T.v(x.prev)}`}</span></button>`).join('')}</div>`;
-}
+const week = f => { const l = []; for (let i = 6; i >= 0; i--){ const key = keyOff(dOff + i), d = days[key]; l.push({ key, ...f(d, key) }); } return l; };
+const wLab = k => { const d = new Date(k+'T12:00'); return `${tr(['Вс','Пн','Вт','Ср','Чт','Пт','Сб'], ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[d.getDay()]}<br>${d.getDate()}`; };
+const kick = (t, r = '') => `<div class="kick"><span>${t}</span>${r}</div>`;
 // столбики недели: list = [{ key, v, c }]
-function weekBars(el, list, fmt, x, empty){
-  const vs = list.filter(p => p.v != null).map(p => p.v), W = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-  if (!vs.length){ el.innerHTML = `<div class="empty">${empty}</div>`; return; }
+function weekBars(el, title, list, fmt){
+  const vs = list.filter(p => p.v != null).map(p => p.v);
+  el.hidden = !vs.length; if (!vs.length) return;
   const hi = Math.max(...vs, 1);
-  el.innerHTML = `<div class="wbh"><span>В среднем <span class="num">${x.avg == null ? '—' : x.T.v(x.avg)}</span></span>${x.delta == null ? '' : `<span class="num" style="color:${x.col}">${deltaTxt(x)}</span>`}</div>
-    <div class="wb">${list.map(p => `<div class="${p.key === todayKey() ? 'now' : ''}">${p.v == null ? '' : `<b>${fmt(p.v)}</b><i style="height:${Math.max(3, r0(p.v/hi*92))}px;background:${p.c}"></i>`}<span>${W[new Date(p.key+'T12:00').getDay()]}</span></div>`).join('')}</div>`;
+  el.innerHTML = kick(title) + `<div class="wb">${list.map(p => `<div class="${p.key === selK() ? 'now' : ''}">${p.v == null ? '' : `<b>${fmt(p.v)}</b><i style="height:${Math.max(3, r0(p.v/hi*96))}px;background:${p.c}"></i>`}<span>${wLab(p.key)}</span></div>`).join('')}</div>`;
 }
-const last7 = f => { const l = []; for (let i = 6; i >= 0; i--){ const key = keyOff(i), d = days[key]; l.push({ key, ...f(d, key) }); } return l; };
+const recOf = (d, key) => !d || (key === todayKey() && !wokeToday(d)) ? null : morningRec(d);
+// нагрузка и восстановление за неделю на одном графике
+function srChart(el){
+  const P = week((d, key) => ({ r: recOf(d, key), s: d ? strainOf(d) || null : null }));
+  el.hidden = P.filter(p => p.r != null || p.s != null).length < 2; if (el.hidden) return;
+  const W = 335, H = 176, X = i => 22 + i*(W-44)/6, Y = p => 24 + (1-p)*(H-62), rc = r => recColor(r);
+  const ln = f => { let s = '', on = false; P.forEach((p, i) => { const v = f(p); if (v == null){ on = false; return; } s += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; }); return s; };
+  const yr = p => p.r == null ? null : p.r/100, ys = p => p.s == null ? null : p.s/21, txt = (x, y, t, c) => `<text x="${x}" y="${y}" text-anchor="middle" style="fill:${c}">${t}</text>`;
+  el.innerHTML = kick(tr('Нагрузка и восстановление', 'Strain & recovery')) + `<svg class="chart sr" viewBox="0 0 ${W} ${H + 24}">${P.map((p, i) => p.key === selK() ? `<rect x="${X(i)-20}" y="0" width="40" height="${H+24}" rx="8" fill="#fff" fill-opacity=".07"/>` : '').join('')}
+    ${[0, .5, 1].map(v => `<path d="M0 ${Y(v)}H${W}" stroke="var(--line)"/>`).join('')}<path d="${ln(yr)}" fill="none" stroke="#7f8b94" stroke-width="2"/><path d="${ln(ys)}" fill="none" stroke="var(--strain)" stroke-width="2"/>
+    ${P.map((p, i) => { const a = yr(p), b = ys(p), up = a != null && (b == null || a >= b), x = X(i); return (a == null ? '' : `<circle cx="${x}" cy="${Y(a)}" r="4.500" style="fill:${rc(p.r)}"/>` + txt(x, Y(a) + (up ? -9 : 19), p.r + '%', rc(p.r))) + (b == null ? '' : `<circle cx="${x}" cy="${Y(b)}" r="4.500" style="fill:var(--strain)"/>` + txt(x, Y(b) + (up ? 19 : -9), dec(p.s), 'var(--strain)')); }).join('')}
+    ${P.map((p, i) => wLab(p.key).split('<br>').map((t, j) => `<text x="${X(i)}" y="${H - 6 + j*15}" text-anchor="middle" class="ax">${t}</text>`).join('')).join('')}</svg>`;
+}
 function bars(el, list, color, fmt, opts={}){
   const vals = list.filter(x=>x.v!=null).map(x=>x.v);
-  if (!vals.length){ el.innerHTML = `<div class="empty">${opts.empty || 'Пока нет данных'}</div>`; return; }
+  if (!vals.length){ el.innerHTML = `<div class="empty">${opts.empty || tr('Пока нет данных', 'No data yet')}</div>`; return; }
   const n = list.length, W = 340, H = 150, L = 6, R = 6, T = 18, B = 22;
   const hi = Math.max(...vals, opts.goal || 0) * 1.08, lo = opts.zero === false ? Math.min(...vals)*0.9 : 0;
   const bw = (W-L-R)/n, Y = v => T + (hi-v)/((hi-lo)||1)*(H-T-B);
@@ -932,7 +1030,7 @@ function bedPlan(st){
   const wakes = DL.slice(-7).map(x=>toMin(x.wake)).filter(v=>v!=null);
   const wake = wakes.length ? r0(avg(wakes)) : 420;
   const np = needParts(DL.length);
-  const need = needBase() + r0(st*4) + np.debt;
+  const need = needBase() + r0(st*2) + np.debt;
   return { wake, need, debt: np.debt, bed: wake - need - 15 };
 }
 function tips(d, sp){
@@ -940,34 +1038,41 @@ function tips(d, sp){
   const v = k => dayVal(d, k);
   const rhr = v('rhr'), hrv = v('hrv'), spo2 = v('spo2'), bp = v('bp'), temp = v('temp'), st = v('stress');
   let z;
-  if ((z = zone('rhr', rhr)) && z !== 'g') rhr > 75 ? add('m-hr', z, `Пульс в покое ${rhr}`, 'Больше отдыха и воды, без кофе вечером') : add('m-hr', z, `Пульс в покое ${rhr}`, 'Если есть слабость или головокружение — к врачу');
-  if ((z = zone('hrv', hrv)) && z !== 'g') add('m-hrv', z, `ВСР ${hrv} мс`, 'Организм устал: тренировка полегче, сон подольше');
-  if ((z = zone('spo2', spo2)) && z !== 'g') add('m-spo2', z, `Кислород ${spo2}%`, 'Перемерь в покое. Если повторяется — к врачу');
-  if ((z = zone('bp', bp)) && z !== 'g') bp[0] >= 130 || bp[1] >= 85 ? add('m-bp', z, `Давление ${bp.join('/')}`, 'Меньше соли и кофе, перемерь тонометром') : add('m-bp', z, `Давление ${bp.join('/')}`, 'Пей воду, вставай плавно');
-  if ((z = zone('temp', temp)) && z !== 'g') temp > 37.2 ? add('m-temp', z, `Температура ${temp.toFixed(1)}`, 'Возможно, начинается простуда — отдохни') : add('m-temp', z, `Температура ${temp.toFixed(1)}`, 'Перемерь: браслет мог сидеть свободно');
-  if ((z = zone('stress', st)) && z !== 'g') add('m-stress', z, `Стресс ${st}`, '5 минут медленного дыхания или прогулка');
-  if (sp != null && sp < 85) add('sleep', sp >= 70 ? 'y' : 'r', `Сон ${sp}% от нормы`, 'Доспи 20–30 минут днём или ляг пораньше');
+  if ((z = zone('rhr', rhr)) && z !== 'g') add('m-hr', z, tr('Пульс в покое ', 'Resting heart rate ') + rhr, rhr > 75 ? tr('Больше отдыха и воды, без кофе вечером', 'More rest and water, no coffee in the evening') : tr('Если есть слабость или головокружение — к врачу', 'See a doctor if you feel weak or dizzy'));
+  if ((z = zone('hrv', hrv)) && z !== 'g') add('m-hrv', z, tr(`ВСР ${hrv} мс`, `HRV ${hrv} ms`), tr('Организм устал: нагрузка полегче, сон подольше', 'Your body is tired: go easier and sleep longer'));
+  if ((z = zone('spo2', spo2)) && z !== 'g') add('m-spo2', z, tr('Кислород ', 'Blood oxygen ') + spo2 + '%', tr('Перемерь в покое. Если повторяется — к врачу', 'Measure again at rest. If it repeats, see a doctor'));
+  if ((z = zone('bp', bp)) && z !== 'g') add('m-bp', z, tr('Давление ', 'Blood pressure ') + bp.join('/'), bp[0] >= 130 || bp[1] >= 85 ? tr('Меньше соли и кофе, перемерь тонометром', 'Less salt and coffee, check with a cuff') : tr('Пей воду, вставай плавно', 'Drink water and stand up slowly'));
+  if ((z = zone('temp', temp)) && z !== 'g') add('m-temp', z, tr('Температура ', 'Temperature ') + dec(temp), temp > 37.2 ? tr('Возможно, начинается простуда — отдохни', 'You may be getting sick, take a rest') : tr('Перемерь: браслет мог сидеть свободно', 'Measure again: the band may have been loose'));
+  if ((z = zone('stress', st)) && z !== 'g') add('m-stress', z, tr('Стресс ', 'Stress ') + st, tr('5 минут медленного дыхания или прогулка', 'Try 5 minutes of slow breathing or a walk'));
+  if (sp != null && sp < 85) add('sleep', sp >= 70 ? 'y' : 'r', tr(`Сон ${sp}% от нормы`, `Sleep ${sp}% of need`), tr('Доспи 20–30 минут днём или ляг пораньше', 'Take a 20–30 minute nap or go to bed earlier'));
   return out.sort((a, b) => (a.z === 'r' ? 0 : 1) - (b.z === 'r' ? 0 : 1));
 }
 setInterval(() => { if (!document.hidden && view() === 'home') render(); }, 5*60000);
-// Режим активности — цель в шагах на день
-const LEVELS = { low:{ n:'Спокойный', steps:6000 }, mid:{ n:'Обычный', steps:8000 }, pro:{ n:'Активный', steps:10000 } };
-const levelKey = () => LEVELS[S.level] ? S.level : 'mid';
-function loadPlan(){
-  const L = LEVELS[levelKey()], steps = dayVal(tdy(), 'steps') || 0;
-  return { L, steps, pct: clamp(r0(steps / L.steps * 100), 0, 100), left: Math.max(0, L.steps - steps) };
+// ---- Нагрузка дня: шкала 0–21 по пульсу за день, цель зависит от восстановления ----
+const strainTarget = r => r == null ? null : Math.round((4 + r*0.135)*10)/10;
+const strainPct = s => clamp(s/21*100, 0, 100);
+function strainRing(el, s, RS, o){
+  const t = strainTarget(RS.m);
+  ring(el, strainPct(s), 'var(--strain)', { v:s, dec:1, unit:'', seg: t == null ? null : [strainPct(t-1.900), strainPct(t+1.900), strainPct(t)], ...o });
 }
+const mline = (ic, n, go, v, tail, sub = '') => `<${go ? `button data-go="${go}"` : 'div'} class="mr s">${svgI(ic)}<span class="lb">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="mv s">${v}</span>${tail}</${go ? 'button' : 'div'}>`;
 function renderLoad(){
-  const P = loadPlan(), k = levelKey();
-  ring($('rLoad'), P.pct, 'var(--strain)', { label:'Нагрузка' });
-  $('ldT').textContent = P.left ? `Осталось ${thou(P.left)} ${plural(P.left, 'шаг', 'шага', 'шагов')}` : 'Цель выполнена';
-  $('ldX').textContent = `Пройдено ${thou(P.steps)} из ${thou(P.L.steps)}.` + (P.left ? ` Это ещё около ${Math.max(1, r0(P.left / 100))} мин ходьбы.` : '');
-  weekBars($('ldWeek'), last7((d, key) => ({ v: dayVal(d, 'steps'), c: key === todayKey() ? 'var(--strain)' : 'color-mix(in srgb,var(--strain) 55%,var(--card))' })), v => (v/1000).toFixed(1).replace('.', ','), trend('steps'), 'Появится, когда браслет пришлёт шаги');
-  $('ldLevel').innerHTML = Object.entries(LEVELS).map(([key, L]) => `<button class="${key === k ? 'on' : ''}" data-lvl="${key}">${L.n}<br>${thou(L.steps)}</button>`).join('');
-  qa('[data-lvl]').forEach(b => b.onclick = () => { S.level = b.dataset.lvl; saveS(); render(); });
+  const Q = daySel(), d = Q.sd, s = strainOf(d), i = DL.indexOf(d), j = i < 0 ? DL.length : i, z = zonesOf(d), st = dayVal(d, 'steps'), t = strainTarget(Q.RS.m);
+  strainRing($('rLoad'), s, Q.RS, { label: tr('Нагрузка дня', 'Day strain') });
+  const rest = dayVal(d,'rhr') || restHr(), at = x => r0(rest + (maxHr()-rest)*x), U = f => usualOf(j, f), zu = k => x => zonesOf(x).n ? zonesOf(x)[k] : null, bpm = tr('уд/мин', 'bpm');
+  $('ldList').innerHTML = mline('hr', tr('Пульс, зоны 1–3', 'Heart rate zones 1–3'), 'm-hr', clock(z.lo), arrow(z.lo, U(zu('lo')), 1), `${at(.4)}–${at(.8)-1} ${bpm}`)
+    + mline('hrv', tr('Пульс, зоны 4–5', 'Heart rate zones 4–5'), 'm-hr', clock(z.hi), arrow(z.hi, U(zu('hi')), 1), tr(`от ${at(.8)} ${bpm}`, `${at(.8)}+ ${bpm}`))
+    + mline('steps', tr('Шаги', 'Steps'), '', st == null ? '—' : thou(st), arrow(st, U(x => dayVal(x, 'steps')), 1)) + avgLeg();
+  const L = s >= 18 ? 3 : s >= 14 ? 2 : s >= 10 ? 1 : 0;
+  $('ldT').textContent = tr(['Лёгкая нагрузка','Умеренная нагрузка','Высокая нагрузка','Предельная нагрузка'], ['Light strain','Moderate strain','Strenuous strain','All-out strain'])[L];
+  $('ldX').textContent = t == null ? tr('Цель появится после первой ночи с браслетом.', 'Your target appears after the first night with the band.')
+    : s > t + 1.900 ? tr(`Выше цели ${dec(t)}. Дай телу восстановиться.`, `Above your target of ${dec(t)}. Let your body recover.`)
+    : s >= t - 1.900 ? tr(`Цель по восстановлению — ${dec(t)}. Ты в ней.`, `You are within your recovery target of ${dec(t)}.`)
+    : tr(`Цель по восстановлению — ${dec(t)}.`, `Your target based on recovery is ${dec(t)}.`);
+  weekBars($('ldWeek'), tr('Нагрузка за неделю', 'Strain, 7 days'), week(x => ({ v: x ? strainOf(x) || null : null, c:'var(--strain)' })), v => dec(v));
 }
-// среднее за 14 дней до дня idx
-const usualOf = (idx, f) => { const v = []; for (let i = Math.max(0, idx-14); i < idx; i++){ const x = f(DL[i], i); if (x != null) v.push(x); } return v.length < 3 ? null : avg(v); };
+// среднее за 30 дней до дня idx
+const usualOf = (idx, f) => { const v = []; for (let i = Math.max(0, idx-30); i < idx; i++){ const x = f(DL[i], i); if (x != null) v.push(x); } return v.length < 3 ? null : avg(v); };
 // с обычным уровнем: 1 — выше, −1 — ниже, 0 — как обычно, null — сравнить не с чем
 function recVsUsual(RS){
   const i = RS.d ? DL.indexOf(RS.d) : -1, u = i < 0 || RS.m == null ? null : usualOf(i, d => morningRec(d));
@@ -977,92 +1082,184 @@ function recVsUsual(RS){
 function recWhy(i){
   const d = DL[i], out = []; if (!d) return out;
   const h = dayVal(d,'hrv'), uh = usual('hrv', i), p = dayVal(d,'rhr'), up = usual('rhr', i), sp = sleepPerf(i);
-  if (h != null && uh && Math.abs(h-uh)/uh >= 0.05) out.push({ n:'ВСР', up: h > uh, t:`ВСР ${h > uh ? 'выше' : 'ниже'} обычного` });
-  if (p != null && up && Math.abs(p-up)/up >= 0.03) out.push({ n:'пульс в покое', up: p < up, t:`пульс в покое ${p < up ? 'ниже' : 'выше'} обычного` });
-  if (sp != null && (sp >= 85 || sp < 75)) out.push({ n:'сон', up: sp >= 85, t: sp >= 85 ? 'сна достаточно' : 'сна не хватило' });
+  const cmp = (n, hi) => n + ' ' + tr(hi ? 'выше обычного' : 'ниже обычного', hi ? 'is above usual' : 'is below usual'), R = tr('пульс в покое', 'resting heart rate'), V = tr('ВСР', 'HRV');
+  if (h != null && uh && Math.abs(h-uh)/uh >= 0.05) out.push({ n:V, up: h > uh, t:cmp(V, h > uh) });
+  if (p != null && up && Math.abs(p-up)/up >= 0.03) out.push({ n:R, up: p < up, t:cmp(R, p > up) });
+  if (sp != null && (sp >= 85 || sp < 75)) out.push({ n:tr('сон', 'sleep'), s:true, up: sp >= 85, t: sp >= 85 ? tr('сна достаточно', 'you slept enough') : tr('сна не хватило', 'you slept too little') });
   return out;
 }
-const TRI = { up:'<path d="M5 0L10 8H0Z"', dn:'<path d="M0 0H10L5 8Z"' };
 function renderRec(){
-  const RS = recState(), m = RS.m, now = RS.now, i = RS.d ? DL.indexOf(RS.d) : currentIdx(), d = DL[i];
-  ring($('rRecBig'), now, recColor(now), { ghost: m, label:'Восстановление' });
-  const R = [
-    ['hrv', 'ВСР', 'm-hrv', 1, dayVal(d,'hrv'), usual('hrv', i), ''], ['hr', 'Пульс в покое', 'm-hr', -1, dayVal(d,'rhr'), usual('rhr', i), ''],
-    ['sleep', 'Сон', 'sleep', 1, d ? sleepPerf(i) : null, usualOf(i, (x, j) => sleepPerf(j)), '%'], ['spo2', 'Кислород', 'm-spo2', 1, dayVal(d,'spo2'), usual('spo2', i), '%'],
-    ['stress', 'Стресс', 'm-stress', -1, dayVal(d,'stress'), usual('stress', i), '']];
-  $('rcList').innerHTML = R.map(([ic, n, go, dir, v, u, unit]) => {
-    const df = v == null || u == null ? null : r0(v) - r0(u), flat = df === 0;
-    const tri = df == null ? '' : `<svg width="10" height="8" viewBox="0 0 10 8" aria-hidden="true">${flat ? '<path d="M0 4H10" stroke="var(--mute)" stroke-width="2.5"/>' : `${df > 0 ? TRI.up : TRI.dn} fill="${df*dir > 0 ? 'var(--g)' : 'var(--y)'}"/>`}</svg>`;
-    return `<button class="mr" data-go="${go}">${svgI(ic)}<span class="lb">${n}</span><span class="mv">${v == null ? '—' : r0(v) + unit}${u == null ? '' : `<small>${r0(u)}${unit}</small>`}</span><span class="tri">${tri}</span></button>`; }).join('');
-  const vs = recVsUsual(RS), why = recWhy(i), good = why.filter(w => w.up).map(w => w.n), bad = why.filter(w => !w.up).map(w => w.n);
-  $('rcT').textContent = now == null ? 'Пока нет данных' : vs != null ? (m - now >= 10 ? 'Утро ' : '') + ['ниже обычного','как обычно','выше обычного'][vs+1] : now >= 67 ? 'Хороший уровень' : now >= 34 ? 'Средний уровень' : 'Низкий уровень';
+  const Q = daySel(), RS = Q.RS, m = RS.m, now = RS.now, i = RS.d ? DL.indexOf(RS.d) : Q.idx, d = i < 0 ? null : DL[i];
+  ring($('rRecBig'), now, recColor(now), { ghost: m, label:tr('Восстановление', 'Recovery') });
+  const u = f => i < 0 ? null : usualOf(i, f), val = k => d ? dayVal(d, k) : null, one = (k, unit, dir, ic, n, go) => { const v = val(k); return mline(ic, n, go, v == null ? '—' : r0(v) + unit, arrow(v, u(x => dayVal(x, k)), dir)); };
+  const sp = d ? sleepPerf(i) : null;
+  $('rcList').innerHTML = one('hrv', '', 1, 'hrv', tr('Вариабельность пульса', 'Heart rate variability'), 'm-hrv') + one('rhr', '', -1, 'hr', tr('Пульс в покое', 'Resting heart rate'), 'm-hr') + one('spo2', '%', 1, 'spo2', tr('Кислород', 'Blood oxygen'), 'm-spo2')
+    + mline('sleep', tr('Качество сна', 'Sleep performance'), 'sleep', sp == null ? '—' : sp + '%', arrow(sp, u((x, j) => sleepPerf(j)), 1)) + avgLeg();
+  const vs = recVsUsual(RS), why = recWhy(i), good = why.filter(w => w.up), bad = why.filter(w => !w.up), nm = a => a.map(w => w.n);
+  $('rcT').textContent = now == null ? tr('Пока нет данных', 'No data yet') : vs != null ? tr(['Ниже обычного','Как обычно','Выше обычного'], ['Below your usual','At your usual level','Above your usual'])[vs+1] : now >= 67 ? tr('Хороший уровень', 'High recovery') : now >= 34 ? tr('Средний уровень', 'Medium recovery') : tr('Низкий уровень', 'Low recovery');
   const T = [];
-  if (now == null) T.push('Надень браслет на ночь, утром появится расчёт.');
+  if (now == null) T.push(tr('Надень браслет на ночь, утром появится расчёт.', 'Wear the band overnight to see it in the morning.'));
   else {
-    if (vs !== -1 && good.length) T.push(`${good.length > 1 ? 'Помогли' : good[0] === 'сон' || good[0] === 'пульс в покое' ? 'Помог' : 'Помогла'} ${listRu(good)}.`);
-    if (vs !== 1 && bad.length) T.push(`Снизили: ${bad.join(', ')}.`);
-    const P = RS.d ? recParts(RS.d, RS.nm, RS.nx) : null, sp = m - now;
-    if (P && sp > 0){ const top = [['время на ногах', P.awake], ['шаги', P.steps], ['тренировки', P.train], ['стресс', P.stress]].filter(x => x[1] >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); T.push(`${RS.nx || RS.nm > 1440 ? 'Потрачено' : 'С утра потрачено'} ${sp}%` + (top.length ? `: ${listRu(top)}.` : '.')); }
+    if (vs !== -1 && good.length) T.push(tr(`${good.length > 1 ? 'Помогли' : good[0].n === 'ВСР' ? 'Помогла' : 'Помог'} ${listOf(nm(good))}.`, `Helped by ${listOf(nm(good))}.`));
+    if (vs !== 1 && bad.length) T.push(tr(`Снизили: ${nm(bad).join(', ')}.`, `Lowered by ${listOf(nm(bad))}.`));
+    const P = Q.today && RS.d && RS.nm != null ? recParts(RS.d, RS.nm, RS.nx) : null, sp = m - now;
+    if (P && sp > 0){ const top = [[tr('время на ногах','time awake'), P.awake], [tr('шаги','steps'), P.steps], [tr('нагрузка','strain'), P.train], [tr('стресс','stress'), P.stress]].filter(x => x[1] >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+      T.push(tr(`Потрачено за день ${sp}%`, `Spent today: ${sp}%`) + (top.length ? `: ${listOf(top)}.` : '.')); }
   }
-  $('rcT').textContent = cap($('rcT').textContent); $('rcX').textContent = T.join(' ');
-  weekBars($('rcWeek'), last7((x, key) => { const v = TREND.rec.f(x, key); return { v, c: recColor(v) }; }), v => v, trend('rec'), 'Появится после первой ночи с браслетом');
+  $('rcX').textContent = T.join(' ');
+  weekBars($('rcWeek'), tr('Восстановление за неделю', 'Recovery, 7 days'), week((x, key) => { const v = recOf(x, key); return { v, c: recColor(v) }; }), v => v + '%');
 }
+// ---- Показатели здоровья: что в норме, что нет ----
+const HM = [['hrv','hrv','m-hrv'],['rhr','hr','m-hr'],['spo2','spo2','m-spo2'],['temp','temp','m-temp'],['bp','bp','m-bp']];
+const hmList = d => HM.map(([k, ic, go]) => { const v = dayVal(d, k); return { k, ic, go, v, z:zone(k, v), n:METRICS[ic].name, u:METRICS[ic].unit }; }).filter(x => x.v != null);
+const okI = ok => `<i class="okb ${ok ? '' : 'no'}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ok ? 'M2.500 6.500 5 9l4.500-6' : 'M6 2v5M6 10v.01'}"/></svg></i>`;
+function hmState(l){ const bad = l.filter(x => x.z !== 'g').length; return { bad, t: bad ? tr(`${bad} вне нормы`, `${bad} out of range`) : tr('В норме', 'Within range') }; }
 function renderHome(){
-  const idx = currentIdx(), d = DL[idx], RS = recState(), rec = RS.now, sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(idx) : null, LP = loadPlan();
-  $('date').textContent = new Date(todayKey()+'T12:00').toLocaleDateString('ru-RU', { weekday:'short', day:'numeric', month:'long' });
+  const Q = daySel(), { d, RS } = Q, rec = RS.now, sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(Q.idx) : null, tg = strainTarget(RS.m);
+  $('dLbl').textContent = dayLabel(selK()); $('dNext').disabled = !dOff; $('dPrev').disabled = !DL.length || selK() <= DL[0].date;
   ring($('rSleepH'), sp, 'var(--sleep)');
-  $('hSl').textContent = sm == null ? 'нет данных' : (d.date < keyOff(1) ? fmtD(d.date) + ' · ' : '') + clock(sm);
   ring($('rRec'), rec, recColor(rec), { ghost: RS.m });
-  const vs = recVsUsual(RS);
-  $('hRc').textContent = rec == null ? 'нет данных' : RS.m - rec >= 10 ? `потрачено ${RS.m - rec}%` : vs === 1 ? 'выше обычного' : vs === -1 ? 'ниже обычного' : vs === 0 ? 'как обычно' : rec >= 67 ? 'хорошее' : rec >= 34 ? 'среднее' : 'низкое';
-  ring($('rStrainH'), LP.pct, 'var(--strain)');
-  $('hLd').textContent = `${thou(LP.steps)} ${plural(LP.steps, 'шаг', 'шага', 'шагов')}`;
+  strainRing($('rStrainH'), strainOf(Q.sd), RS, {});
   // главное на сегодня
-  const ill = illness(idx), good = rec != null && rec >= 67, why = recWhy(RS.d ? DL.indexOf(RS.d) : idx).filter(w => w.up === good).slice(0, 2).map(w => w.t);
-  const H = ill.length >= 2 ? ['Ранний сигнал', `${cap(listRu(ill))}. Снизь нагрузку, больше спи и пей воды.`]
-    : rec == null ? ['Пока нет данных', 'Надень браслет на ночь, утром появится расчёт.']
-    : good ? ['Готов к нагрузке', 'Можно дать высокую нагрузку.'] : rec >= 34 ? ['Умеренный день', 'Держи средний темп.'] : ['Нужен отдых', 'Сегодня лучше без нагрузки.'];
-  $('hInT').textContent = H[0]; $('hInT').style.color = ill.length >= 2 ? 'var(--r)' : '';
-  $('hInX').textContent = (ill.length < 2 && rec != null && why.length ? cap(why.join(', ')) + '. ' : '') + H[1];
-  const tp = tips(d, sp);
-  $('tips').hidden = !tp.length;
-  $('tips').innerHTML = tp.map(t => `<button class="tp" data-go="${t.go}"><span class="dot" style="background:${ZCOL[t.z]}"></span><div><b>${esc(t.t)}</b><span>${esc(t.a)}</span></div></button>`).join('');
-  $('hBed').innerHTML = strip(bedPlan(strainOf(tdy())));
-  renderWeek($('hWeek'));
+  $('hIn').hidden = !Q.today;
+  if (Q.today){
+    const ill = illness(Q.idx), good = rec != null && rec >= 67, why = recWhy(RS.d ? DL.indexOf(RS.d) : Q.idx).filter(w => w.up === good).slice(0, 2).map(w => w.t), goal = tg == null ? '' : ' ' + tr(`Цель по нагрузке — ${dec(tg)}.`, `Your strain target is ${dec(tg)}.`);
+    const H = ill.length >= 2 ? [tr('Ранний сигнал', 'Early warning'), `${cap(listOf(ill))}. ` + tr('Снизь нагрузку, больше спи и пей воды.', 'Take it easy, sleep more and drink water.')]
+      : rec == null ? [tr('Пока нет данных', 'No data yet'), tr('Надень браслет на ночь, утром появится расчёт.', 'Wear the band overnight to see it in the morning.')]
+      : good ? [tr('Готов к нагрузке', 'Ready for strain'), tr('Можно дать высокую нагрузку.', 'Your body can take a high load.') + goal] : rec >= 34 ? [tr('Умеренный день', 'Moderate day'), tr('Держи средний темп.', 'Keep a steady pace.') + goal] : [tr('Нужен отдых', 'Rest needed'), tr('Сегодня лучше без нагрузки.', 'Better to skip hard effort today.') + goal];
+    $('hInT').textContent = H[0]; $('hInT').style.color = ill.length >= 2 ? 'var(--r)' : '';
+    $('hInX').textContent = (ill.length < 2 && rec != null && why.length ? cap(why.join(', ')) + '. ' : '') + H[1];
+  }
+  const hl = d ? hmList(d) : [], hs = hmState(hl);
+  $('hHealth').innerHTML = hl.length ? `${okI(!hs.bad)}<span><b style="color:${hs.bad ? 'var(--y)' : 'var(--g)'}">${hs.t}</b><small>${tr(`${hl.length - hs.bad} из ${hl.length}`, `${hl.length - hs.bad}/${hl.length} metrics`)}</small></span>` : '<b>—</b>';
+  const sa = ((Q.sd.samples || {}).stress || []), sl = sa[sa.length-1], sv = Q.today ? sl && sl[1] : dayVal(Q.sd, 'stress'), sz = sv == null ? null : zone('stress', sv);
+  $('hStress').innerHTML = sv == null ? '<b>—</b>' : `<span class="num">${r0(sv)}</span><span><b style="color:${ZCOL[sz]}">${{ g:tr('Низкий','Low'), y:tr('Средний','Medium'), r:tr('Высокий','High') }[sz]}</b><small>${Q.today ? hm(sl[0]) : tr('в среднем','average')}</small></span>`;
+  // активность дня
+  const naps = d ? napMin(d) : 0, act = [];
+  if (sm != null && nightMin(d) != null) act.push(`<button class="act" data-go="sleep"><span class="apill">${svgI('sleep')}<b>${clock(nightMin(d))}</b></span><span class="lb">${tr('Сон', 'Sleep')}</span><span class="atm">${d.bed || ''}<br>${d.wake || ''}</span></button>`);
+  if (naps) act.push(`<button class="act" data-go="sleep"><span class="apill">${svgI('sleep')}<b>${clock(naps)}</b></span><span class="lb">${tr('Дневной сон', 'Nap')}</span></button>`);
+  $('hAct').innerHTML = kick(tr('Активность', 'Activities')) + (act.join('') || `<div class="sub">${tr('Ночь с браслета ещё не пришла', 'No sleep from the band yet')}</div>`);
+  $('hNight').hidden = !Q.today;
+  if (Q.today){ const al = nextAlarm(); $('hNight').innerHTML = kick(tr('Ближайшая ночь', "Tonight's sleep")) + `<div class="ngt"><div><b class="num">${hm(bedPlan(strainOf(tdy())).bed)}</b><small>${tr('Лечь', 'Bedtime')}</small></div><button data-go="alarm"><b class="num"${al ? '' : ' style="font-size:22px;line-height:30px"'}>${al || tr('Выкл', 'Off')}</b><small>${tr('Будильник', 'Alarm')}</small></button></div>`; }
+  srChart($('hSR'));
+}
+$('dPrev').onclick = () => { dOff++; render(); };
+$('dNext').onclick = () => { dOff = Math.max(0, dOff-1); render(); };
+$('dLbl').onclick = () => { dOff = 0; render(); };
+
+// ================= ЗДОРОВЬЕ =================
+function renderHealth(){
+  const i = currentIdx(), d = DL[i], l = d ? hmList(d) : [], s = hmState(l), A = bodyAge();
+  $('hlSum').innerHTML = l.length ? `<b style="color:${s.bad ? 'var(--y)' : 'var(--g)'}">${s.t}</b>` : '';
+  $('hlList').innerHTML = l.length ? l.map(x => `<button class="mr s" data-go="${x.go}">${svgI(x.ic)}<span class="lb">${x.n}</span><span class="mv s">${fmtVal(x.k, x.v)}<em>${x.u}</em></span>${okI(x.z === 'g')}</button>`).join('') : `<div class="sub" style="padding-bottom:14px">${tr('Появятся, когда браслет пришлёт данные', 'They appear once the band sends data')}</div>`;
+  const tp = d ? tips(d, sleepPerf(i)) : [];
+  $('tips').innerHTML = tp.length ? `<div class="card" style="padding-bottom:2px">${kick(tr('Советы', 'Advice'))}${tp.map(t => `<button class="tp" data-go="${t.go}"><span class="dot" style="background:${ZCOL[t.z]}"></span><div><b>${esc(t.t)}</b><span>${esc(t.a)}</span></div></button>`).join('')}</div>` : '';
+  const side = (v, t, c = '') => `<b class="num" style="${c}">${v}</b><small>${t}</small>`;
+  if (A.age != null){
+    $('hlO').innerHTML = `<b>${dec(A.age)}</b>`;
+    $('hlL').innerHTML = side(dec(Math.abs(A.sum)), A.sum <= 0 ? tr('моложе, лет', 'years younger') : tr('старше, лет', 'years older'), `color:${A.sum <= 0 ? 'var(--g)' : 'var(--y)'}`);
+    $('hlP').innerHTML = A.pace == null ? side('—', tr('темп старения', 'pace of aging')) : side(dec(A.pace) + 'x', tr('темп старения', 'pace of aging'));
+  } else { $('hlO').innerHTML = '<b>—</b>'; $('hlL').innerHTML = `<small>${tr('Физиоло&shy;гический возраст', 'Physio&shy;logical age')}</small>`; $('hlP').innerHTML = `<small>${A.why}</small>`; }
+  orb($('orbS'), A.age == null ? '125,138,148' : A.sum <= 0 ? '0,229,155' : '255,150,50', false);
+}
+// ---- Физиологический возраст ----
+// Своя оценка Pulse: каждый показатель добавляет или убирает годы (кривые ниже — по связи привычек со смертностью в крупных исследованиях, сглажены).
+// Темп старения: последние 30 дней (пока данных мало — 7) против всей истории до полугода; 1,0 — как обычно, меньше — лучше.
+const lerp = (P, x) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]){ const [a, b] = [P[i-1], P[i]]; return a[1] + (b[1]-a[1])*(x-a[0])/(b[0]-a[0]); } return P[P.length-1][1]; };
+const mean5 = a => { a = a.filter(v => v != null); return a.length >= 5 ? avg(a) : null; };
+const past = d => d.date < todayKey();
+const AGEF = [
+  { ic:'sleep', n:() => tr('Часы сна','Hours of sleep'), f:l => mean5(l.map(d => nightMin(d) == null ? null : sleepMin(d))), c:[[270,3],[330,2],[390,.7],[420,0],[450,-.7],[495,-.8],[540,0],[600,1.5]], v:clock },
+  { ic:'cycle', n:() => tr('Режим сна','Sleep consistency'), f:l => { const w = l.filter(x => x.bed && x.wake); return w.length < 5 ? null : clamp(100 - (sd(w.map(x => nightClock(x.bed))) + sd(w.map(x => toMin(x.wake))))/2*1.1, 0, 100); }, c:[[20,2.2],[45,.8],[60,0],[80,-1.2],[92,-1.6]], v:x => r0(x) + '%' },
+  { ic:'steps', n:() => tr('Шаги в день','Daily steps'), f:l => mean5(l.filter(past).map(d => dayVal(d,'steps'))), c:[[2000,3],[4000,1.5],[6500,0],[8500,-1.2],[11000,-2],[14000,-2.3]], v:x => thou(r0(x/100)*100) },
+  { ic:'hr', n:() => tr('Пульс, зоны 1–3','Heart rate zones 1–3'), f:l => { const x = mean5(l.filter(past).map(d => zonesOf(d).n >= 60 ? zonesOf(d).lo : null)); return x == null ? null : x*7; }, c:[[0,1],[150,0],[300,-1],[600,-1.5]], v:x => clock(x) + tr(' в неделю',' per week') },
+  { ic:'hrv', n:() => tr('Пульс, зоны 4–5','Heart rate zones 4–5'), f:l => { const x = mean5(l.filter(past).map(d => zonesOf(d).n >= 60 ? zonesOf(d).hi : null)); return x == null ? null : x*7; }, c:[[0,.6],[20,0],[75,-1.2],[150,-1.6]], v:x => clock(x) + tr(' в неделю',' per week') },
+  { ic:'gauge', n:() => tr('Пульс в покое','Resting heart rate'), f:l => mean5(l.map(d => dayVal(d,'rhr'))), c:[[45,-2],[55,-1.1],[62,0],[72,1.3],[85,3],[95,4]], v:x => String(r0(x)) },
+  { ic:'body', n:() => tr('Индекс массы тела','Body mass index'), f:() => bmi(), c:[[16,2],[18.5,.8],[20,0],[25,0],[30,1],[35,3],[40,4.5]], v:x => dec(x) }
+];
+const AGE_MIN = 7;
+function bodyAge(){
+  const chron = S.birth ? (Date.now() - new Date(S.birth+'T12:00'))/31557600000 : null;
+  if (chron == null || isNaN(chron)) return { why:tr('нужна дата рождения','birth date needed') };
+  if (chron < 18) return { why:tr('расчёт с 18 лет','available from 18') };
+  const all = DL.slice(-180), nights = all.filter(d => nightMin(d) != null).length;
+  if (nights < AGE_MIN){ const k = AGE_MIN - nights; return { why:tr(`ещё ${k} ${plural(k,'ночь','ночи','ночей')}`, `${k} more night${k > 1 ? 's' : ''}`) }; }
+  const parts = l => AGEF.map(F => { const x = F.f(l); return x == null ? null : { F, x, y:lerp(F.c, x) }; }).filter(Boolean), tot = p => p.reduce((s, x) => s + x.y, 0);
+  const P = parts(all), sum = Math.round(clamp(tot(P), -10, 10)*10)/10, sh = all.length >= 45 ? 30 : all.length >= 14 ? 7 : 0;
+  let pace = null;
+  if (sh){ const R = parts(all.slice(-sh)), both = R.filter(r => P.some(p => p.F === r.F)), base = P.filter(p => both.some(r => r.F === p.F)); pace = Math.round(clamp(1 + (tot(both) - tot(base))*0.5, -1, 3)*10)/10; }
+  return { age: Math.round((chron + sum)*10)/10, sum, P, pace };
+}
+function renderAge(){
+  const A = bodyAge(), ok = A.age != null, col = !ok ? '125,138,148' : A.sum <= 0 ? '0,229,155' : '255,150,50';
+  $('agO').innerHTML = `<b>${ok ? dec(A.age) : '—'}</b><span>${tr('Физиологический<br>возраст', 'Physiological<br>age')}</span><em style="color:rgb(${col})">${!ok ? A.why : !A.sum ? tr('как по паспорту', 'same as your age') : A.sum < 0 ? tr(`на ${dec(-A.sum)} года моложе`, `${dec(-A.sum)} years younger`) : tr(`на ${dec(A.sum)} года старше`, `${dec(A.sum)} years older`)}</em>`;
+  orb($('orbB'), col, true);
+  const pc = A.pace, x = v => (v+1)/4*100;
+  $('agPace').innerHTML = pc == null ? '' : `${kick(tr('Темп старения', 'Pace of aging'))}<div class="pace"><b style="left:${clamp(x(pc), 7, 93)}%">${dec(pc)}x</b><div class="ticks">${Array.from({ length:61 }, (_, i) => `<i class="${i % 15 === 0 ? 'm' : ''}"></i>`).join('')}<u style="left:${x(pc)}%"></u></div><div class="pl"><span>${dec(-1)}x</span><span>${dec(1)}x</span><span>${dec(3)}x</span></div></div>`;
+  $('agTxt').hidden = $('agList').hidden = !ok; if (!ok) return;
+  const s = A.P.slice().sort((a, b) => a.y - b.y), lo = s[0], hi = s[s.length-1], nm = p => p.F.n().toLowerCase();
+  $('agTxt').innerHTML = `<div class="big">${pc == null ? tr('Оценка', 'Estimate') : pc < .9 ? tr('Старение замедляется', 'Aging is slowing down') : pc <= 1.1 ? tr('Стабильно', 'Steady') : tr('Старение ускоряется', 'Aging is speeding up')}</div><div class="sub">${[lo.y < -.05 ? tr(`Больше всего помогает: ${nm(lo)}.`, `Helps the most: ${nm(lo)}.`) : '', hi.y > .05 ? tr(`Больше всего прибавляет: ${nm(hi)}.`, `Adds the most: ${nm(hi)}.`) : ''].join(' ')}</div>`;
+  $('agList').innerHTML = kick(tr('Из чего сложился', 'What it is made of'), `<span>${tr('лет', 'years')}</span>`) + A.P.map(p => { const y = Math.round(p.y*10)/10; return mline(p.F.ic, p.F.n(), '', `<span style="color:${y < 0 ? 'var(--g)' : y > 0 ? 'var(--y)' : 'var(--mute)'}">${y > 0 ? '+' : y < 0 ? '−' : ''}${dec(Math.abs(y))}</span>`, '', p.F.v(p.x)); }).join('');
+}
+// светящийся шар из точек
+function orb(cv, col, live){
+  cancelAnimationFrame(cv._raf);
+  const sz = cv.clientWidth; if (!sz) return;
+  const k = Math.min(3, devicePixelRatio || 1), c = cv.getContext('2d'), big = sz > 150, R0 = sz*.46;
+  if (cv.width !== r0(sz*k)) cv.width = cv.height = r0(sz*k);
+  if (!cv._p) cv._p = Array.from({ length: big ? 340 : 120 }, () => ({ a:Math.random()*6.283, r:1 - Math.pow(Math.random(), 1.8)*.62, s:(big ? .5 : .35) + Math.random()*(big ? 1.9 : .8), v:(Math.random()-.5)*.09, o:.25 + Math.random()*.75, w:Math.random()*6.283 }));
+  const edge = (a, t) => R0*(1 + .014*Math.sin(3*a + t*.5) + .010*Math.sin(2*a - t*.35));
+  const draw = ms => {
+    const t = ms/1000; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, sz, sz); c.translate(sz/2, sz/2);
+    c.beginPath(); for (let i = 0; i <= 90; i++){ const a = i/90*6.2832, r = edge(a, t); c[i ? 'lineTo' : 'moveTo'](Math.cos(a)*r, Math.sin(a)*r); } c.closePath();
+    const g = c.createRadialGradient(0, 0, R0*.45, 0, 0, R0*1.02); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.6, `rgba(${col},.16)`); g.addColorStop(1, `rgba(${col},.55)`);
+    c.fillStyle = '#050a0a'; c.fill(); c.fillStyle = g; c.fill(); c.strokeStyle = `rgba(${col},.9)`; c.lineWidth = big ? 1.5 : 1; c.stroke();
+    for (const p of cv._p){ const a = p.a + p.v*t, r = edge(a, t)*p.r*(1 + .015*Math.sin(t + p.w)) - 2; c.globalAlpha = p.o*(.7 + .3*Math.sin(t*1.3 + p.w)); c.fillStyle = `rgb(${col})`; c.beginPath(); c.arc(Math.cos(a)*r, Math.sin(a)*r, p.s, 0, 6.2832); c.fill(); }
+    c.globalAlpha = 1;
+    if (live && !REDUCED && !document.hidden && view() === 'age') cv._raf = requestAnimationFrame(draw);
+  };
+  draw(performance.now());
 }
 
 // ================= СОН =================
-let alarmMode = 'bed';
+function sleepStress(d){
+  const b = toMin(d.bed), w = toMin(d.wake); if (b == null || w == null) return null;
+  const P = days[keyOf(new Date(d.date+'T12:00').getTime() - 864e5)], a = (d.samples || {}).stress || [], y = ((P && P.samples) || {}).stress || [];
+  const x = (b > w ? y.filter(p => p[0] >= b).concat(a.filter(p => p[0] <= w)) : a.filter(p => p[0] >= b && p[0] <= w)).map(p => p[1]);
+  return x.length < 3 ? null : r0(x.filter(v => v > 50).length/x.length*100);
+}
 function renderSleep(){
-  const idx = currentIdx(), d = DL[idx], sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(idx) : null, np = needParts(idx), cons = d ? consistency(idx) : null;
-  ring($('rSleep'), sp, 'var(--sleep)', { label:'Сон' });
-  if (view() === 'sleep') $('ttl').textContent = sm == null ? 'Сон' : dayName(d.date);
-  const rate = (v, g, y) => v == null ? null : v >= g ? 'g' : v >= y ? 'y' : 'r';
-  const R = [['clock', 'Часы сна', rate(sp, 85, 70), sm == null ? '—' : clock(sm)]];
-  if (d && d.sleepSrc === 'band' && d.sleepTotal){
-    const q = clamp(r0(((d.deep || 0) + (d.light || 0)) / d.sleepTotal * 100), 0, 100);
-    R.push(['sleep', 'Глубокий', rate((d.deep || 0) / d.sleepTotal, 0.2, 0.1), clock(d.deep || 0)], ['gauge', 'Качество', rate(q, 90, 80), q + '%']);
-  }
-  R.push(['cycle', 'Режим', rate(cons, 80, 60), cons == null ? '—' : cons + '%']);
-  $('sleepList').innerHTML = R.map(([ic, n, z, v]) => `<div class="mr s">${svgI(ic)}<span class="lb">${n}</span><span class="lv">${['r','y','g'].map(x => `<i${x === z ? ` style="background:${ZCOL[x]}"` : ''}></i>`).join('')}</span><span class="mv s">${v}</span></div>`).join('')
-    + '<div class="leg"><span><i style="background:var(--r)"></i>Плохо</span><span><i style="background:var(--y)"></i>Средне</span><span><i style="background:var(--g)"></i>Хорошо</span></div>';
-  const b = bedPlan(strainOf(tdy())), T = [];
-  if (sm == null){ $('slT').textContent = 'Пока нет данных'; T.push('Надень браслет на ночь.'); }
+  const Q = daySel(), idx = Q.idx, d = Q.d, sm = d ? sleepMin(d) : null, sp = d ? sleepPerf(idx) : null, np = d ? needParts(idx) : null, cons = d ? consistency(idx) : null;
+  ring($('rSleep'), sp, 'var(--sleep)', { label:tr('Качество сна', 'Sleep performance') });
+  if (view() === 'sleep') $('ttl').textContent = dayLabel(sm == null || !Q.today ? selK() : d.date);
+  const LC = ['var(--y)', 'var(--mute)', 'var(--g)'], rate = (v, g, y) => v == null ? -1 : v >= g ? 2 : v >= y ? 1 : 0;
+  const R = [['clock', tr('Часы сна', 'Hours of sleep'), rate(sp, 85, 70), sm == null ? '—' : clock(sm)], ['cycle', tr('Режим сна', 'Sleep consistency'), rate(cons, 80, 60), cons == null ? '—' : cons + '%']];
+  const band = d && d.sleepSrc === 'band' && d.sleepTotal;
+  if (band && d.bed && d.wake){ let bed = toMin(d.wake) - toMin(d.bed); if (bed <= 0) bed += 1440; const e = clamp(r0(d.sleepTotal/bed*100), 0, 100); R.push(['gauge', tr('Эффективность сна', 'Sleep efficiency'), rate(e, 90, 80), e + '%']); }
+  const ss = sm == null ? null : sleepStress(d); if (ss != null) R.push(['stress', tr('Стресс во сне', 'High sleep stress'), ss <= 5 ? 2 : ss <= 20 ? 1 : 0, ss + '%']);
+  $('sleepList').innerHTML = R.map(([ic, n, z, v]) => `<div class="mr s">${svgI(ic)}<span class="lb">${n}</span><span class="lv">${[0,1,2].map(x => `<i${x === z ? ` style="background:${LC[x]}"` : ''}></i>`).join('')}</span><span class="mv s">${v}</span></div>`).join('')
+    + `<div class="lbar g">${[tr('Плохо','Poor'), tr('Достаточно','Sufficient'), tr('Отлично','Optimal')].map((t, i) => `<span><i style="background:${LC[i]}"></i>${t}</span>`).join('')}</div>`;
+  const T = [];
+  if (sm == null){ $('slT').textContent = tr('Нет данных', 'No data'); if (Q.today) T.push(tr('Надень браслет на ночь.', 'Wear the band overnight.')); }
   else {
-    const miss = r0((np.total - sm)/5)*5;
-    $('slT').textContent = miss < 15 ? 'Сна достаточно' : miss < 60 ? `Не хватило ${miss} минут` : `Не хватило ${Math.floor(miss/60)} ч${miss % 60 ? ` ${miss % 60} мин` : ''}`;
-    if (d.bed && d.wake) T.push(`Сон с ${d.bed} до ${d.wake}.`);
-    const beds = DL.slice(Math.max(0, idx-6), idx+1).map(x => nightClock(x.bed)).filter(v => v != null), lo = Math.min(...beds), hi = Math.max(...beds);
-    T.push(beds.length >= 3 && hi - lo >= 60 ? `Время отбоя гуляет от ${hm(lo)} до ${hm(hi)}. Ложись в ${hm(b.bed)}, и режим выровняется.` : `Ложись в ${hm(b.bed)}, чтобы выспаться к ${hm(b.wake)}.`);
+    const miss = r0((np.total - sm)/5)*5, h = Math.floor(miss/60), mm = miss % 60;
+    $('slT').textContent = miss < 15 ? tr('Сна достаточно', 'You slept enough') : miss < 60 ? tr(`Не хватило ${miss} минут`, `${miss} minutes short`) : tr(`Не хватило ${h} ч${mm ? ` ${mm} мин` : ''}`, `${h} h${mm ? ` ${mm} min` : ''} short`);
+    if (d.bed && d.wake) T.push(tr(`Сон с ${d.bed} до ${d.wake}.`, `Asleep from ${d.bed} to ${d.wake}.`));
+    if (Q.today){
+      const b = bedPlan(strainOf(tdy())), beds = DL.slice(Math.max(0, idx-6), idx+1).map(x => nightClock(x.bed)).filter(v => v != null), lo = Math.min(...beds), hi = Math.max(...beds);
+      T.push(beds.length >= 3 && hi - lo >= 60 ? tr(`Время отбоя гуляет от ${hm(lo)} до ${hm(hi)}. Ложись в ${hm(b.bed)}, и режим выровняется.`, `Your bedtime ranges from ${hm(lo)} to ${hm(hi)}. Go to bed at ${hm(b.bed)} to even it out.`) : tr(`Ложись в ${hm(b.bed)}, чтобы выспаться к ${hm(b.wake)}.`, `Go to bed at ${hm(b.bed)} to be rested by ${hm(b.wake)}.`));
+    }
   }
   $('slX').textContent = T.join(' ');
-  $('slBed').innerHTML = strip(b);
-  weekBars($('sleepChart'), last7((x, key) => ({ v: TREND.sleep.f(x), c: key === todayKey() ? 'var(--sleep)' : 'var(--sleepd)' })), clock, trend('sleep'), 'Появится после ночи с браслетом');
-  const t = tdy(), nb = t.napBand || 0, nm = t.nap || 0;
+  $('slStages').hidden = !band;
+  if (band){ const t = d.sleepTotal, st = [[tr('Глубокий','Deep'), d.deep || 0, '#c8dcec'], [tr('Лёгкий','Light'), d.light || 0, 'var(--sleep)'], [tr('Остальной','Other'), Math.max(0, t - (d.deep || 0) - (d.light || 0)), '#4d6a80']];
+    $('slStages').innerHTML = kick(tr('Фазы сна', 'Sleep stages')) + st.map(([n, v, c]) => `<div class="stg"><span>${n}</span><span class="sb"><i style="width:${r0(v/t*100)}%;background:${c}"></i></span><em>${r0(v/t*100)}%</em><b>${clock(v)}</b></div>`).join(''); }
+  weekBars($('sleepChart'), tr('Сон за неделю', 'Sleep, 7 days'), week(x => ({ v: x && nightMin(x) != null ? sleepMin(x) : null, c:'var(--sleep)' })), clock);
+  const key = selK(), t = days[key] || {}, nb = t.napBand || 0, nm = t.nap || 0;
   $('napV').textContent = nb + nm ? clock(nb + nm) : '';
-  $('napChips').innerHTML = [20, 30, 45, 60, 90].map(m => `<button class="chip" data-nap="${m}">+${m} мин</button>`).join('')
-    + (nm ? '<button class="chip" data-nap="0">Сбросить</button>' : '');
-  qa('[data-nap]').forEach(b => b.onclick = () => { const r = dayRec(todayKey()), m = Number(b.dataset.nap); r.nap = m ? (r.nap || 0) + m : 0; saveDay(todayKey()); render(); });
+  $('napChips').innerHTML = [20, 30, 45, 60, 90].map(m => `<button class="chip" data-nap="${m}">+${m} ${tr('мин', 'min')}</button>`).join('')
+    + (nm ? `<button class="chip" data-nap="0">${tr('Сбросить', 'Reset')}</button>` : '');
+  qa('[data-nap]').forEach(b => b.onclick = () => { const r = dayRec(key), m = Number(b.dataset.nap); r.nap = m ? (r.nap || 0) + m : 0; saveDay(key); render(); });
 }
 
 // ================= УТРЕННИЙ ВВОД =================
@@ -1100,45 +1297,62 @@ $('qInput').onkeydown = e => { if (e.key === 'Enter') qGo(1); };
 
 
 // ================= БУДИЛЬНИК (на браслете, команда B9) =================
-// [B9, 01 — записать / 00 — удалить, номер, час, мин, вкл, дни (Пн = бит 0 … Вс = бит 6), 00, разовый: годLo годHi месяц день]
-const DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+// Запись/удаление: B9, 02 — записать / 01 — удалить, 01 01, A0 02 crcLo crcHi, затем блок
+// A1 длина [B1 08 номер вкл дни(Пн = бит 0 … Вс = бит 6) час мин 30/00 00 00, B2 длина имя]; crc — CRC16 MODBUS блока с A1.
+// Чтение: B9 03. Ответы: 03–05 — список записей, 06 — удалён на браслете (b4 — номер), 07 — переключён (b4 — номер, b5 — вкл).
+const DAYS = () => tr(['Пн','Вт','Ср','Чт','Пт','Сб','Вс'], ['Mo','Tu','We','Th','Fr','Sa','Su']);
 let alDraft = [0,1,2,3,4];
 const alarms = () => S.alarms || (S.alarms = []);
-function alPacket(a, op){
-  const p = [0xB9, op, a.id, a.h, a.m, a.on ? 1 : 0, a.days.reduce((s,i) => s | (1 << i), 0), 0];
-  if (!a.days.length){
-    const t = new Date(); t.setHours(a.h, a.m, 0, 0); if (t <= new Date()) t.setDate(t.getDate() + 1);
-    const y = t.getFullYear(); p.push(y & 255, (y >> 8) & 255, t.getMonth() + 1, t.getDate());
-  }
-  return pad20(p);
+const crc16 = a => { let c = 0xFFFF; for (const b of a){ c ^= b; for (let i = 0; i < 8; i++) c = c & 1 ? (c >> 1) ^ 0xA001 : c >> 1; } return c; };
+function alPacket(a, set){
+  const nm = [80,117,108,115,101], inner = [0xB1, 8, a.id, a.on ? 1 : 0, a.days.reduce((s,i) => s | (1 << i), 0), a.h, a.m, set ? 0x30 : 0, 0, 0, 0xB2, nm.length, ...nm], blk = [0xA1, inner.length, ...inner], c = crc16(blk);
+  return [0xB9, set ? 2 : 1, 1, 1, 0xA0, 2, c & 255, c >> 8, ...blk];
 }
+const AL = { t:null, asked:false };
 function alSyncAll(){
-  if (!VP.ready) return;
-  (S.alarmDel || []).forEach(a => vpSend(alPacket(a, 0)));
-  S.alarmDel = [];
-  alarms().forEach(a => vpSend(alPacket(a, 1)));
-  S.alarmSynced = true; saveS();
+  if (!VP.ready || (!alarms().length && !(S.alarmDel || []).length)) return;
+  (S.alarmDel || []).forEach(a => vpSend(alPacket(a, false)));
+  alarms().forEach(a => vpSend(alPacket(a, true)));
+  S.alarmDel = []; S.alarmSynced = false; AL.asked = true; saveS();
+  clearTimeout(AL.t); AL.t = setTimeout(() => { vpSend(pad20([0xB9, 3])); AL.t = setTimeout(() => { AL.asked = false; render(); }, 4000); }, 900);
+}
+// браслет ответил: сверяем, что наши будильники на нём есть
+function alOn(b){
+  rawLog('Будильник: ответ ' + b[1]);
+  if (b[1] === 6 || b[1] === 7){ const a = alarms().find(z => z.id === b[4]); if (a){ a.on = b[1] === 7 && b[5] === 1; saveS(); render(); } return; }
+  if (b[1] < 3 || b[1] > 5) return;
+  const has = new Set(AL.has || []);
+  for (let i = 4; i + 6 < b.length; i++) if (b[i] === 0xB1 && b[i+1] === 8) has.add([b[i+2], b[i+5], b[i+6]].join());
+  AL.has = [...has]; clearTimeout(AL.c); AL.c = setTimeout(() => { AL.has = null; }, 3000);
+  if (alarms().length && alarms().every(a => has.has([a.id, a.h, a.m].join()))){ S.alarmSynced = true; AL.asked = false; saveS(); }
+  render();
 }
 function alChanged(){ S.alarmSynced = false; saveS(); alSyncAll(); render(); }
+// ближайший включённый будильник, «07:00»
+function nextAlarm(){
+  const now = new Date(), wd = (now.getDay() + 6) % 7, nm = nowMin(); let best = null;
+  for (const a of alarms()){ if (!a.on) continue; const t = a.h*60 + a.m; for (let i = 0; i < 8; i++) if (i*1440 + t > nm && (!a.days.length || a.days.includes((wd + i) % 7))){ if (best == null || i*1440 + t < best) best = i*1440 + t; break; } }
+  return best == null ? null : hm(best);
+}
 function renderAlarms(){
-  const list = alarms().slice().sort((a,b) => a.h*60 + a.m - (b.h*60 + b.m));
-  $('alList').innerHTML = list.map(a => `<div class="card alrow ${a.on ? '' : 'off'}"><div><div class="t">${hm(a.h*60 + a.m)}</div><div class="sub">${a.days.length === 7 ? 'Каждый день' : a.days.length ? a.days.map(i => DAYS[i]).join(' ') : 'Один раз'}</div></div>
-    <label class="sw"><input type="checkbox" data-al-on="${a.id}" ${a.on ? 'checked' : ''} aria-label="Включить"><span></span></label><button class="x" data-al-del="${a.id}" aria-label="Удалить">×</button></div>`).join('');
+  const list = alarms().slice().sort((a,b) => a.h*60 + a.m - (b.h*60 + b.m)), D = DAYS();
+  $('alList').innerHTML = list.map(a => `<div class="card alrow ${a.on ? '' : 'off'}"><div><div class="t">${hm(a.h*60 + a.m)}</div><div class="sub">${a.days.length === 7 ? tr('Каждый день', 'Every day') : a.days.length ? a.days.slice().sort().map(i => D[i]).join(' ') : tr('Один раз', 'Once')}</div></div>
+    <label class="sw"><input type="checkbox" data-al-on="${a.id}" ${a.on ? 'checked' : ''} aria-label="${tr('Включить', 'Turn on')}"><span></span></label><button class="x" data-al-del="${a.id}" aria-label="${tr('Удалить', 'Delete')}">×</button></div>`).join('');
   qa('[data-al-on]').forEach(x => x.onchange = () => { const a = alarms().find(z => z.id === +x.dataset.alOn); if (a){ a.on = x.checked; alChanged(); } });
   qa('[data-al-del]').forEach(x => x.onclick = () => { const i = alarms().findIndex(z => z.id === +x.dataset.alDel); if (i >= 0){ (S.alarmDel = S.alarmDel || []).push(alarms()[i]); alarms().splice(i, 1); alChanged(); } });
-  $('alDays').innerHTML = DAYS.map((d,i) => `<button class="chip ${alDraft.includes(i) ? 'on' : ''}" data-al-day="${i}">${d}</button>`).join('');
+  $('alDays').innerHTML = D.map((d,i) => `<button class="chip ${alDraft.includes(i) ? 'on' : ''}" data-al-day="${i}">${d}</button>`).join('');
   qa('[data-al-day]').forEach(x => x.onclick = () => { const i = +x.dataset.alDay, k = alDraft.indexOf(i); k >= 0 ? alDraft.splice(k, 1) : alDraft.push(i); renderAlarms(); });
-  const now = new Date(), n = now.getHours()*60 + now.getMinutes() + 15;
-  $('alSmart').innerHTML = [6,5,4].map(c => `<button class="chip" data-al-smart="${hm(n + c*90)}">${hm(n + c*90)}<small>${c} цикл${c === 4 ? 'а' : 'ов'}</small></button>`).join('');
+  const n = nowMin() + 15;
+  $('alSmart').innerHTML = [6,5,4].map(c => `<button class="chip" data-al-smart="${hm(n + c*90)}">${hm(n + c*90)}<small>${c} ${tr(c === 4 ? 'цикла' : 'циклов', 'cycles')}</small></button>`).join('');
   qa('[data-al-smart]').forEach(x => x.onclick = () => { $('alTime').value = x.dataset.alSmart; });
-  $('alSync').textContent = !alarms().length ? '' : VP.ready && S.alarmSynced ? 'На браслете' : 'Сохранится на браслет при подключении';
+  $('alSync').textContent = !alarms().length ? '' : S.alarmSynced ? tr('На браслете', 'On the band') : !VP.ready ? tr('Сохранится на браслет при подключении', 'Will be saved to the band when it connects') : AL.asked ? tr('Записываю на браслет…', 'Saving to the band…') : tr('Браслет не подтвердил будильник', 'The band did not confirm the alarm');
 }
 $('alAdd').onclick = () => {
-  const t = toMin($('alTime').value); if (t == null){ toast('Укажи время'); return; }
-  if (alarms().length >= 10){ toast('Не больше 10 будильников'); return; }
+  const t = toMin($('alTime').value); if (t == null){ toast(tr('Укажи время','Set a time')); return; }
+  if (alarms().length >= 10){ toast(tr('Не больше 10 будильников','No more than 10 alarms')); return; }
   const used = new Set(alarms().map(a => a.id)); let id = 1; while (used.has(id)) id++;
   alarms().push({ id, h: Math.floor(t/60), m: t % 60, on: true, days: alDraft.slice().sort() });
-  alChanged(); toast('Будильник добавлен');
+  alChanged(); toast(tr('Будильник добавлен','Alarm added'));
 };
 
 // ================= ПИТАНИЕ =================
@@ -1462,7 +1676,7 @@ let mKey = 'hr', mOffset = 0, mRangeN = 7;
 const mDate = () => keyOff(mOffset);
 function chartDay(el, k, pts, tipEl){
   const W = 340, H = 190, L = 34, R = 10, T = 10, B = 24;
-  if (!pts.length){ el.innerHTML = '<div class="empty">Нет данных за этот день</div>'; tipEl.textContent = ''; return; }
+  if (!pts.length){ el.innerHTML = `<div class="empty">${tr('Нет данных за этот день','No data for this day')}</div>`; tipEl.textContent = ''; return; }
   const bp = k === 'bp', vals = bp ? pts.flatMap(p=>[p[1],p[2]]) : pts.map(p=>p[1]), zk = METRICS[k].daily;
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = Math.max((hi-lo)*0.15, k==='temp' ? 0.3 : k==='spo2' ? 1 : 3); lo -= pad; hi += pad;
@@ -1485,20 +1699,20 @@ function chartDay(el, k, pts, tipEl){
     const z = k==='hr' ? null : zone(zk, bp ? [best[1],best[2]] : best[1]);
     tipEl.innerHTML = `${hm(best[0])} · <b style="color:var(--text)">${bp ? best[1]+'/'+best[2] : fmtVal(zk, best[1])}</b> ${METRICS[k].unit}${z?` · <span style="color:${ZCOL[z]}">${ZTXT[z].toLowerCase()}</span>`:''}`; };
   svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show); svg.addEventListener('touchmove', show, { passive:true });
-  tipEl.textContent = 'Проведи пальцем по графику';
+  tipEl.textContent = tr('Проведи пальцем по графику','Slide along the chart');
 }
 function renderMetric(){
   const M = METRICS[mKey]; if (!M) return;
   const key = mDate(), d = days[key] || { date:key }, zk = M.daily;
-  $('mDay').textContent = mOffset === 0 ? 'Сегодня' : mOffset === 1 ? 'Вчера' : new Date(key+'T12:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'});
+  $('mDay').textContent = dayLabel(key);
   $('mNext').disabled = mOffset === 0;
   const v = dayVal(d, zk), z = zone(zk, v);
   $('mVal').textContent = fmtVal(zk, v); $('mUnit').textContent = M.unit;
-  $('mZone').textContent = z ? ZTXT[z] : 'Нет данных'; $('mZone').style.color = z ? ZCOL[z] : 'var(--mute)';
+  $('mZone').textContent = z ? ZTXT[z] : tr('Нет данных','No data'); $('mZone').style.color = z ? ZCOL[z] : 'var(--mute)';
   const pts = ((d.samples||{})[M.sample] || []).slice().sort((a,b)=>a[0]-b[0]);
   chartDay($('mChart'), mKey, pts, $('mTip'));
   if (pts.length){ const vs = pts.map(p=>p[1]), f = x => mKey==='temp' ? x.toFixed(1) : r0(x);
-    $('mStats').innerHTML = `<div><b>${f(Math.min(...vs))}</b><span>мин</span></div><div><b>${f(avg(vs))}</b><span>среднее</span></div><div><b>${f(Math.max(...vs))}</b><span>макс</span></div>`;
+    $('mStats').innerHTML = `<div><b>${f(Math.min(...vs))}</b><span>${tr('мин','min')}</span></div><div><b>${f(avg(vs))}</b><span>${tr('среднее','average')}</span></div><div><b>${f(Math.max(...vs))}</b><span>${tr('макс','max')}</span></div>`;
   } else $('mStats').innerHTML = '';
   const list = []; for (let i = mRangeN-1; i >= 0; i--){ const k = keyOff(i), dd = days[k], vv = dd ? dayVal(dd, zk) : null, zz = zone(zk, vv); list.push({ key:k, v: vv==null ? null : (zk==='bp' ? vv[0] : vv), c: zz ? ZCOL[zz] : 'var(--mute)' }); }
   bars($('mDays'), list, 'var(--mute)', x => zk==='temp' ? x.toFixed(1) : r0(x), { zero:false });
@@ -1514,9 +1728,9 @@ qa('#mRange button').forEach(b => b.onclick = () => { mRangeN = +b.dataset.r; qa
 
 // ================= ПЕРВЫЙ ЗАПУСК =================
 const SETUP = [
-  { k:'birth', q:'Дата рождения', h:'Возраст посчитается сам — от него зависят нормы пульса, ВСР и сна', t:'date' },
-  { k:'height', q:'Рост', h:'см', t:'number' },
-  { k:'weight', q:'Вес', h:'кг', t:'number' }
+  { k:'birth', get q(){ return tr('Дата рождения','Date of birth'); }, get h(){ return tr('От возраста зависят нормы пульса, ВСР и сна','Your heart rate, HRV and sleep ranges depend on age'); }, t:'date' },
+  { k:'height', get q(){ return tr('Рост','Height'); }, get h(){ return tr('см','cm'); }, t:'number' },
+  { k:'weight', get q(){ return tr('Вес','Weight'); }, get h(){ return tr('кг','kg'); }, t:'number' }
 ];
 let si = 0, draft = null;
 function renderSetup(){
@@ -1530,21 +1744,21 @@ function renderSetup(){
   inp.style.fontSize = s.t === 'date' ? '24px' : '32px';
   inp.value = draft[s.k] ?? '';
   updAge();
-  $('sPrev').disabled = si === 0; $('sNext').textContent = si === SETUP.length-1 ? 'Готово' : 'Далее';
+  $('sPrev').disabled = si === 0; $('sNext').textContent = si === SETUP.length-1 ? tr('Готово','Done') : tr('Далее','Next');
 }
-function updAge(){ const a = SETUP[si].t === 'date' ? ageFromBirth($('sInput').value) : null; $('sAge').textContent = a != null && a >= 0 ? `Тебе ${a} лет` : ''; }
+function updAge(){ const a = SETUP[si].t === 'date' ? ageFromBirth($('sInput').value) : null; $('sAge').textContent = a != null && a >= 0 ? tr(`Тебе ${a} ${plural(a,'год','года','лет')}`, `You are ${a}`) : ''; }
 $('sInput').oninput = updAge;
 function sStore(){ const s = SETUP[si], v = $('sInput').value; if (v === '') return; draft[s.k] = s.t === 'date' ? v : num(v); }
 $('sNext').onclick = () => {
   sStore();
-  if (!draft[SETUP[si].k]){ toast('Введи значение'); return; }
+  if (!draft[SETUP[si].k]){ toast(tr('Введи значение','Enter a value')); return; }
   if (si < SETUP.length-1){ si++; renderSetup(); return; }
   const a = ageFromBirth(draft.birth);
-  if (a == null || a < 5 || a > 100){ toast('Проверь дату рождения'); si = 0; renderSetup(); return; }
-  if (!(draft.height > 100 && draft.height < 250)){ toast('Проверь рост'); si = 1; renderSetup(); return; }
-  if (!(draft.weight > 25 && draft.weight < 300)){ toast('Проверь вес'); si = 2; renderSetup(); return; }
+  if (a == null || a < 5 || a > 100){ toast(tr('Проверь дату рождения','Check the date of birth')); si = 0; renderSetup(); return; }
+  if (!(draft.height > 100 && draft.height < 250)){ toast(tr('Проверь рост','Check the height')); si = 1; renderSetup(); return; }
+  if (!(draft.weight > 25 && draft.weight < 300)){ toast(tr('Проверь вес','Check the weight')); si = 2; renderSetup(); return; }
   Object.assign(S, { birth:draft.birth, height:draft.height, weight:draft.weight }); saveS(); draft = null;
-  toast('Сохранено'); location.hash = '#home';
+  toast(tr('Сохранено','Saved')); location.hash = '#home';
 };
 $('sPrev').onclick = () => { sStore(); si = Math.max(0, si-1); renderSetup(); };
 $('sInput').onkeydown = e => { if (e.key === 'Enter') $('sNext').click(); };
@@ -1563,16 +1777,16 @@ function renderPrefs(){
 $('copyData').onclick = async () => {
   const text = JSON.stringify({ pulse:2, days, settings:S });
   try{ await navigator.clipboard.writeText(text); toast('Скопировано'); }
-  catch(e){ $('pasteBox').hidden = false; $('pasteArea').value = text; $('pasteArea').select(); toast('Выдели текст и скопируй'); }
+  catch(e){ $('pasteBox').hidden = false; $('pasteArea').value = text; $('pasteArea').select(); toast(tr('Выдели текст и скопируй','Select the text and copy it')); }
 };
 $('aiKeySave').onclick = () => { const k = $('aiKey').value.trim(); if (!/^sk-ant-/.test(k)){ toast('Ключ начинается с sk-ant-'); return; }
   try{ localStorage.setItem(AIKEY, k); }catch(e){} $('aiKey').value = ''; initAI(); render(); toast('Ключ сохранён'); };
 $('aiKeyDel').onclick = () => { try{ localStorage.removeItem(AIKEY); }catch(e){} initAI(); render(); toast('Ключ удалён'); };
 $('pasteToggle').onclick = () => { $('pasteBox').hidden = !$('pasteBox').hidden; };
 $('pasteApply').onclick = async () => {
-  let o; try{ o = JSON.parse($('pasteArea').value); }catch(e){ toast('Не получилось прочитать'); return; }
+  let o; try{ o = JSON.parse($('pasteArea').value); }catch(e){ toast(tr('Не получилось прочитать','Could not read it')); return; }
   const list = Array.isArray(o) ? o : Array.isArray(o.days) ? o.days : (o.days && typeof o.days === 'object') ? Object.values(o.days) : null;
-  if (!list){ toast('Не получилось прочитать'); return; }
+  if (!list){ toast(tr('Не получилось прочитать','Could not read it')); return; }
   const st = o.settings || {};
   if (st.norm) Object.assign(S, { birth:st.norm.birth, height:st.norm.height, weight:st.norm.weight });
   ['birth','height','weight','sex','foodGoal'].forEach(k => { if (st[k] != null) S[k] = st[k]; });
@@ -1586,9 +1800,9 @@ $('pasteApply').onclick = async () => {
 $('sImp').onclick = async () => {
   let o = null; try{ o = JSON.parse(await PulseNative.paste()); }catch(e){}
   const list = o && o.days && typeof o.days === 'object' ? Object.entries(o.days).filter(([k, d]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && d && d.date === k) : [];
-  if (!list.length || !o.settings){ toast('Сначала скопируй данные в Bluefy'); return; }
+  if (!list.length || !o.settings){ toast(tr('Сначала скопируй данные в Bluefy','First copy the data in Bluefy')); return; }
   days = Object.fromEntries(list); S = Object.assign(defaultsS(), o.settings); S.live = null;
-  sortDays(); cacheLocal(); toast(`Перенесено дней: ${list.length}`); location.hash = '#home'; btAuto();
+  sortDays(); cacheLocal(); toast(tr(`Перенесено дней: ${list.length}`, `Days moved: ${list.length}`)); location.hash = '#home'; btAuto();
 };
 
 // импорт из Apple Здоровья
@@ -1673,7 +1887,7 @@ const dev = () => S.device || (S.device = { name:'Loop', battery:null, batteryAt
 const devName = () => { const n = dev().name; return (!n || n === 'Nova') ? 'Loop' : n; };
 function batteryNow(){ const D = dev(); if (D.battery == null || !D.batteryAt) return null; return clamp(r0(D.battery - (Date.now()-D.batteryAt)/864e5*drainRate()), 0, 100); }
 const batColor = b => b == null ? 'var(--dim)' : b > 40 ? 'var(--g)' : b > 20 ? 'var(--y)' : 'var(--r)';
-function agoText(date){ if (!date) return ''; if (date === todayKey()) return 'сегодня'; if (date === keyOff(1)) return 'вчера'; return fmtD(date); }
+function agoText(date){ if (!date) return ''; if (date === todayKey()) return tr('сегодня','today'); if (date === keyOff(1)) return tr('вчера','yesterday'); return fmtD(date); }
 function lastOf(fn){ for (let i = DL.length-1; i >= 0; i--){ const v = fn(DL[i]); if (v != null) return { v, date:DL[i].date }; } return null; }
 const IC = {
   hr:'M12 20S3.5 15 3.5 9A4.6 4.6 0 0 1 12 6.6 4.6 4.6 0 0 1 20.5 9C20.5 15 12 20 12 20Z',
@@ -1683,16 +1897,23 @@ const IC = {
   temp:'M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0Z',
   stress:'M13 3 5 13.5h6L10 21l8-10.5h-6Z',
   sleep:'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z',
+  steps:'M8 3.500c-2 0-3 2.200-3 4.500 0 2 1 2.800 1 4.500h4c0-1.700 1-2.500 1-4.500 0-2.300-1-4.500-3-4.500ZM6.200 15.500a1.900 1.900 0 0 0 3.700 0M16 8c-2 0-3 2.200-3 4.500 0 2 1 2.300 1 4h4c0-1.700 1-2 1-4C19 10.200 18 8 16 8ZM14.200 19.500a1.900 1.900 0 0 0 3.700 0',
+  body:'M12 7.500a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600ZM5 10.500h14M9.500 10.500V21M14.500 10.500V21M9.500 15.500h5',
+  globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5V12l3 2',
   gauge:'M4 17a9 9 0 1 1 16 0M12 14l4-5',
+  bell:'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15ZM10 21h4',
+  phone:'M6 3.5h3.5l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4.500 1.5V18a2.500 2.500 0 0 1-2.500 2.500C10.500 20.500 3.500 13.500 3.500 6A2.500 2.500 0 0 1 6 3.500Z',
+  msg:'M4 5h16v11H10l-4 4v-4H4Z',
+  battery:'M3 8h15v8H3ZM21 11v2',
   cycle:'M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5'
 };
 // что меряет браслет по нажатию; z — оценка последнего замера (пульс не в покое бывает выше, красным его не помечаем)
 const SENSORS = [
-  { k:'hr', n:'Пульс', fmt:v => String(r0(v)), z:v => v >= 45 && v <= 100 ? 'g' : 'y' },
-  { k:'spo2', n:'Кислород', fmt:v => r0(v) + '%', z:v => zone('spo2', v) },
-  { k:'bp', n:'Давление', fmt:v => v.join('/'), z:v => zone('bp', v) },
-  { k:'temp', n:'Температура', fmt:v => Number(v).toFixed(1).replace('.', ','), z:v => zone('temp', v) }
+  { k:'hr', get n(){ return tr('Пульс','Heart rate'); }, fmt:v => String(r0(v)), z:v => v >= 45 && v <= 100 ? 'g' : 'y' },
+  { k:'spo2', get n(){ return tr('Кислород','Blood oxygen'); }, fmt:v => r0(v) + '%', z:v => zone('spo2', v) },
+  { k:'bp', get n(){ return tr('Давление','Blood pressure'); }, fmt:v => v.join('/'), z:v => zone('bp', v) },
+  { k:'temp', get n(){ return tr('Температура','Temperature'); }, fmt:v => dec(v), z:v => zone('temp', v) }
 ];
 // последний замер: { v, key, min } — min неизвестна, если есть только значение за день
 function lastSample(k){
@@ -1705,7 +1926,7 @@ function lastSample(k){
 }
 function whenText(key, min){
   if (key !== todayKey() || min == null) return agoText(key);
-  const a = nowMin() - min; return a < 1 ? 'сейчас' : a < 60 ? `${a} мин назад` : a < 360 ? `${Math.floor(a/60)} ч назад` : `в ${hm(min)}`;
+  const a = nowMin() - min; return a < 1 ? tr('сейчас','now') : a < 60 ? `${a} ${tr('мин','min')}` : a < 360 ? `${Math.floor(a/60)} ${tr('ч','h')}` : hm(min);
 }
 // ---- Bluetooth (работает в браузере Bluefy; внутри Claude недоступен) ----
 const HAS_BT = !!navigator.bluetooth;
@@ -1760,22 +1981,23 @@ function vpSend(arr){
   return VP.q;
 }
 const pad20 = arr => { const b = new Array(20).fill(0); arr.forEach((v,i) => b[i] = v); return b; };
-// Подтверждение пароля (по умолчанию 0000) + установка времени браслета
+// Подтверждение пароля (по умолчанию 0000) + установка времени браслета.
+// Байты 11–12: 1 — обычный вход, 0 — на iPhone попросить сопряжение (нужно для уведомлений)
 function vpLogin(){
   const d = new Date(), y = d.getFullYear();
-  return vpSend(pad20([0xA1, 0, 0, 0, (y >> 8) & 255, y & 255, d.getMonth()+1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), 1, 1, Math.round(-d.getTimezoneOffset()/15) & 255]));
+  return vpSend(pad20([0xA1, 0, 0, 0, (y >> 8) & 255, y & 255, d.getMonth()+1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), NOTI.pair ? 0 : 1, NOTI.pair ? 0 : 1, Math.round(-d.getTimezoneOffset()/15) & 255]));
 }
 const vpBattery = () => vpSend([0xA0, 0]);
 const MEAS = {
-  hr:   { name:'Пульс',    start:() => vpSend(pad20([0xD0, 1])), stop:() => vpSend([0xD0, 0]),    max:40000 },
-  spo2: { name:'Кислород', start:() => vpSend([0x80, 1, 2]),     stop:() => vpSend([0x80, 2, 2]), max:60000 },
-  bp:   { name:'Давление', start:() => vpSend([0x90, 1, 0]),     stop:() => vpSend([0x90, 0, 0]), max:90000 },
-  temp: { name:'Температура', start:() => vpSend(pad20([0x87, 1, 1])), stop:() => vpSend(pad20([0x87, 1, 2])), max:60000 }
+  hr:   { get name(){ return tr('Пульс','Heart rate'); },    start:() => vpSend(pad20([0xD0, 1])), stop:() => vpSend([0xD0, 0]),    max:40000 },
+  spo2: { get name(){ return tr('Кислород','Blood oxygen'); }, start:() => vpSend([0x80, 1, 2]),     stop:() => vpSend([0x80, 2, 2]), max:60000 },
+  bp:   { get name(){ return tr('Давление','Blood pressure'); }, start:() => vpSend([0x90, 1, 0]),     stop:() => vpSend([0x90, 0, 0]), max:90000 },
+  temp: { get name(){ return tr('Температура','Temperature'); }, start:() => vpSend(pad20([0x87, 1, 1])), stop:() => vpSend(pad20([0x87, 1, 2])), max:60000 }
 };
 function measStart(k){
-  if (!VP.ready){ toast('Сначала подключи браслет'); return; }
+  if (!VP.ready){ toast(tr('Сначала подключи браслет','Connect the band first')); return; }
   if (VP.meas) measStop(false);
-  VP.meas = { k, t0:Date.now(), text:'Замеряю… держи руку неподвижно', val:null };
+  VP.meas = { k, t0:Date.now(), text:tr('Замеряю… держи руку неподвижно','Measuring… keep your arm still'), val:null };
   MEAS[k].start();
   VP.meas.timer = setTimeout(() => measStop(true), MEAS[k].max);
   renderMeasure();
@@ -1787,8 +2009,8 @@ function measStop(save){
     const now = new Date(), min = now.getHours()*60 + now.getMinutes(), r = dayRec();
     r.samples = r.samples || {}; const arr = r.samples[m.k] = r.samples[m.k] || [];
     arr.push(m.k === 'bp' ? [min, m.val[0], m.val[1]] : [min, m.val]); arr.sort((x,y) => x[0]-y[0]);
-    saveDay(); toast(`${MEAS[m.k].name}: ${m.k === 'bp' ? m.val.join('/') : m.val} — сохранено`);
-  } else if (save) toast('Замер не получился — проверь, что браслет плотно на руке');
+    saveDay(); toast(`${MEAS[m.k].name}: ${m.k === 'bp' ? m.val.join('/') : m.val} — ${tr('сохранено','saved')}`);
+  } else if (save) toast(tr('Замер не получился — проверь, что браслет плотно на руке','Measurement failed. Check that the band fits tightly'));
   render();
 }
 function measUpdate(k, text, val, done){
@@ -1803,7 +2025,7 @@ function vpOn(dv){
       if (b.length >= 4){
         VP.ready = b[3] === 1 || b[3] === 6;
         rawLog('Пароль: ' + (VP.ready ? 'принят' : 'не принят'));
-        if (VP.ready){ vpBattery(); setTimeout(alSyncAll, 400); setTimeout(() => histStart(syncDays()), 900); } else toast('Браслет не принял пароль');
+        if (VP.ready){ vpBattery(); setTimeout(alSyncAll, 400); setTimeout(() => histStart(syncDays()), 900); } else toast(tr('Браслет не принял пароль','The band rejected the password'));
         render();
       }
       break;
@@ -1813,43 +2035,49 @@ function vpOn(dv){
         const pct = b[6] > 0 && b[6] <= 100 ? b[6] : b[4] <= 4 ? b[4]*25 : b[4];
         if (pct >= 0 && pct <= 100){ const D = dev(), h = D.batHist = D.batHist || [], last = h[h.length-1];
           if (!last || Date.now() - last[0] > 3600e3 || last[1] !== pct){ h.push([Date.now(), pct]); if (h.length > 60) h.splice(0, h.length - 60); }
-          Object.assign(D, { battery:pct, batteryAt:Date.now() }); saveS(); render(); }
+          Object.assign(D, { battery:pct, batteryAt:Date.now() }); saveS(); render(); notiBattery(pct); }
       }
       break;
     case 0xD0: {
       const hr = b[1], st = b.length >= 6 ? b[5] : 0;
-      if (st !== 0 && st !== 2 && st !== 3) measUpdate('hr', 'Браслет занят другим замером');
-      else if (hr === 1 || hr === 2) measUpdate('hr', 'Надень браслет плотнее');
+      if (st !== 0 && st !== 2 && st !== 3) measUpdate('hr', tr('Браслет занят другим замером','The band is busy with another measurement'));
+      else if (hr === 1 || hr === 2) measUpdate('hr', tr('Надень браслет плотнее','Wear the band tighter'));
       else if (hr >= 30 && hr <= 210){
         BT.hr = hr;
         const m = VP.meas;
-        measUpdate('hr', `${hr} уд/мин`, hr, !!(m && Date.now() - m.t0 > 20000));
+        measUpdate('hr', `${hr} ${METRICS.hr.unit}`, hr, !!(m && Date.now() - m.t0 > 20000));
       }
       break; }
     case 0x80: {
       if (b.length < 5) break;
       const dstate = b[2], val = b[3], checking = b[4] === 1 || b[4] === 2;
-      if (dstate === 12 || val === 1) measUpdate('spo2', 'Надень браслет плотнее');
-      else if (checking) measUpdate('spo2', `Замеряю… ${b[5] || 0}%`);
+      if (dstate === 12 || val === 1) measUpdate('spo2', tr('Надень браслет плотнее','Wear the band tighter'));
+      else if (checking) measUpdate('spo2', `${tr('Замеряю…','Measuring…')} ${b[5] || 0}%`);
       else if (val >= 70 && val <= 100) measUpdate('spo2', `${val}%`, val, true);
       break; }
     case 0x90: {
       if (b.length < 6) break;
       const hi = b[1], lo = b[2], prog = b[3], st = b[4];
-      if (st === 252) measUpdate('bp', 'Надень браслет плотнее');
-      else if (st === 253) measUpdate('bp', 'Браслет заряжается');
-      else if (st === 254) measUpdate('bp', 'Мало заряда');
-      else if ([1,2,4,5,255].includes(st)) measUpdate('bp', 'Браслет занят другим замером');
+      if (st === 252) measUpdate('bp', tr('Надень браслет плотнее','Wear the band tighter'));
+      else if (st === 253) measUpdate('bp', tr('Браслет заряжается','The band is charging'));
+      else if (st === 254) measUpdate('bp', tr('Мало заряда','Battery is too low'));
+      else if ([1,2,4,5,255].includes(st)) measUpdate('bp', tr('Браслет занят другим замером','The band is busy with another measurement'));
       else if (hi > 0 && lo > 0) measUpdate('bp', `${hi}/${lo}`, [hi, lo], prog >= 100 || prog === 0);
-      else measUpdate('bp', `Замеряю… ${prog}%`);
+      else measUpdate('bp', `${tr('Замеряю…','Measuring…')} ${prog}%`);
       break; }
     case 0x87: {
       if (b.length < 9) break;
       const st = b[3], prog = b[4], t = (b[5] | (b[6] << 8)) / 10;
-      if (st === 252 || st === 0xFC) measUpdate('temp', 'Надень браслет плотнее');
-      else if (t >= 30 && t <= 43) measUpdate('temp', prog && prog < 100 ? `Замеряю… ${prog}%` : `${t.toFixed(1)} °C`, Math.round(t*10)/10, !prog || prog >= 100);
-      else measUpdate('temp', `Замеряю… ${prog || 0}%`);
+      if (st === 252 || st === 0xFC) measUpdate('temp', tr('Надень браслет плотнее','Wear the band tighter'));
+      else if (t >= 30 && t <= 43) measUpdate('temp', prog && prog < 100 ? `${tr('Замеряю…','Measuring…')} ${prog}%` : `${t.toFixed(1)} °C`, Math.round(t*10)/10, !prog || prog >= 100);
+      else measUpdate('temp', `${tr('Замеряю…','Measuring…')} ${prog || 0}%`);
       break; }
+    case 0xB9:
+      alOn(b);
+      break;
+    case 0xAD:
+      notiOn(b);
+      break;
     case 0x93:
       ecgOn(b);
       break;
@@ -1864,7 +2092,7 @@ function vpOn(dv){
       break;
     case 0xB5:
       if (b[1] === 0x0B) clearTimeout(VP.findT);          // поиск остановлен (кнопкой на браслете)
-      else if (b[1] !== 0x0A) toast('Браслет ищет телефон');
+      else if (b[1] !== 0x0A) toast(tr('Браслет ищет телефон','The band is looking for your phone'));
       break;
   }
 }
@@ -1954,13 +2182,13 @@ function ecgDraw(el, w){
     const step = Math.max(1, Math.floor(f.length / 680));
     let d = ''; for (let i = 0; i < f.length; i += step){ const x = i / (f.length - 1) * W, y = H/2 - clamp(f[i] / amp, -1.2, 1.2) * H * 0.4; d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)} `; }
     g += `<path d="${d}" fill="none" style="stroke:var(--r)" stroke-width="1.6" stroke-linejoin="round"/>`;
-  } else g += `<text x="${W/2}" y="${H/2+4}" text-anchor="middle" style="fill:var(--dim)" font-size="12" font-family="Montserrat,system-ui">${ECG.on ? 'Жду сигнал…' : 'Кривая появится во время записи'}</text>`;
+  } else g += `<text x="${W/2}" y="${H/2+4}" text-anchor="middle" style="fill:var(--dim)" font-size="12" font-family="Montserrat,system-ui">${ECG.on ? tr('Жду сигнал…','Waiting for signal…') : tr('Кривая появится во время записи','The trace appears while recording')}</text>`;
   el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" style="background:var(--card2);border-radius:12px">${g}</svg>`;
 }
 async function ecgStart(){
-  if (!VP.ready){ toast('Сначала подключи браслет'); return; }
+  if (!VP.ready){ toast(tr('Сначала подключи браслет','Connect the band first')); return; }
   if (VP.meas) measStop(false);
-  Object.assign(ECG, { on:true, t0:Date.now(), text:'Коснись пальцем кнопки на браслете', st:null, res:null, wave:[], log:0 });
+  Object.assign(ECG, { on:true, t0:Date.now(), text:tr('Коснись пальцем кнопки на браслете','Touch the button on the band with a finger'), st:null, res:null, wave:[], log:0 });
   renderEcg();
   await ecgWaveSub();
   vpSend(pad20([0x93, 1, 1, 1]));
@@ -1979,41 +2207,41 @@ function ecgStop(save){
     if (r.ecg.length > 10) r.ecg.splice(0, r.ecg.length - 10);
     (r.samples.hr = r.samples.hr || []).push([min, R.hr]); r.samples.hr.sort((a, b) => a[0] - b[0]);
     if (R.hrv >= 10 && R.hrv <= 250){ (r.samples.hrv = r.samples.hrv || []).push([min, R.hrv]); r.samples.hrv.sort((a, b) => a[0] - b[0]); }
-    saveDay(); toast('ЭКГ сохранена');
-  } else if (save) toast('Запись не получилась — держи палец на кнопке и не двигайся');
+    saveDay(); toast(tr('ЭКГ сохранена','ECG saved'));
+  } else if (save) toast(tr('Запись не получилась — держи палец на кнопке и не двигайся','Recording failed. Keep your finger on the button and stay still'));
   render();
 }
 function ecgOn(b){
   if (b.length < 4 || b[1] !== 1) return;
   const t = b[3];
-  if (t === 0){ const f = b.length >= 8 ? (b[6] | (b[7] << 8)) || (b[4] | (b[5] << 8)) : 0; if (f >= 100 && f <= 1000) ECG.freq = f; ECG.text = 'Запись идёт — не двигайся'; }
+  if (t === 0){ const f = b.length >= 8 ? (b[6] | (b[7] << 8)) || (b[4] | (b[5] << 8)) : 0; if (f >= 100 && f <= 1000) ECG.freq = f; ECG.text = tr('Запись идёт — не двигайся','Recording, stay still'); }
   else if (t === 1 && b.length >= 20){
     const s = b[4];
-    if (s === 0xFC) ECG.text = 'Надень браслет плотнее';
-    else if (s === 0xFD) ECG.text = 'Браслет заряжается';
-    else if (s === 0xEF) ECG.text = 'Мало заряда';
-    else if (s === 0xFF || s === 1) ECG.text = 'Браслет занят другим замером';
-    else { ECG.st = { hr:b[5], hrv:b[7], br:b[10], prog:b[19] }; ECG.text = b[5] ? `Запись идёт · ${b[19] || 0}%` : 'Коснись пальцем кнопки на браслете'; }
+    if (s === 0xFC) ECG.text = tr('Надень браслет плотнее','Wear the band tighter');
+    else if (s === 0xFD) ECG.text = tr('Браслет заряжается','The band is charging');
+    else if (s === 0xEF) ECG.text = tr('Мало заряда','Battery is too low');
+    else if (s === 0xFF || s === 1) ECG.text = tr('Браслет занят другим замером','The band is busy with another measurement');
+    else { ECG.st = { hr:b[5], hrv:b[7], br:b[10], prog:b[19] }; ECG.text = b[5] ? `${tr('Запись идёт','Recording')} · ${b[19] || 0}%` : tr('Коснись пальцем кнопки на браслете','Touch the button on the band with a finger'); }
   }
   else if (t === 2 && b.length >= 20){ ECG.res = { hr:b[13], br:b[14], hrv:b[15], qt:b[16] | (b[17] << 8) }; }
   else if (t === 4){ ecgStop(true); return; }
-  else if (t === 3){ ECG.text = 'Не получилось'; ecgStop(true); return; }
+  else if (t === 3){ ECG.text = tr('Не получилось','It did not work'); ecgStop(true); return; }
   if (view() === 'ecg') renderEcg();
 }
 function lastEcg(){ for (const k of Object.keys(days).sort().reverse()){ const e = days[k].ecg; if (e && e.length) return { key:k, e:e[e.length-1] }; } return null; }
 function renderEcg(){
   const live = ECG.on, R = live ? (ECG.res || ECG.st) : null, L = lastEcg();
   const show = live ? R : L && L.e;
-  $('eStatus').textContent = live ? ECG.text : L ? `Последняя запись · ${L.key === todayKey() ? 'сегодня' : fmtD(L.key)} в ${hm(L.e.min)}` : 'Записей пока нет';
+  $('eStatus').textContent = live ? ECG.text : L ? `${tr('Последняя запись','Last recording')} · ${agoText(L.key)}, ${hm(L.e.min)}` : tr('Записей пока нет','No recordings yet');
   if (live) ecgDraw($('eWave'), ECG.wave.slice(-Math.round(ECG.freq * 4))); else ecgDraw($('eWave'), L ? L.e.w : null);
   const cell = (v, u, n) => `<div><b>${v != null && v > 0 ? v : '—'}</b><span>${n}${u ? ', ' + u : ''}</span></div>`;
-  $('eStats').innerHTML = cell(show && show.hr, 'уд/мин', 'Пульс') + cell(show && show.hrv, 'мс', 'ВСР') + cell(show && show.qt, 'мс', 'QT');
-  $('eBtn').textContent = live ? 'Остановить' : 'Записать ЭКГ';
+  $('eStats').innerHTML = cell(show && show.hr, METRICS.hr.unit, tr('Пульс','Heart rate')) + cell(show && show.hrv, METRICS.hrv.unit, tr('ВСР','HRV')) + cell(show && show.qt, METRICS.hrv.unit, 'QT');
+  $('eBtn').textContent = live ? tr('Остановить','Stop') : tr('Записать ЭКГ','Record ECG');
   $('eBtn').className = live ? 'btn ghost' : 'btn';
   $('eBtn').disabled = !VP.ready && !live;
-  $('eHint').textContent = VP.ready ? 'Сядь, положи руку на стол и коснись пальцем другой руки кнопки на браслете. Запись — около 30 секунд.' : 'Подключи браслет на вкладке «Устройство».';
+  $('eHint').textContent = VP.ready ? tr('Сядь, положи руку на стол и коснись пальцем другой руки кнопки на браслете. Запись — около 30 секунд.','Sit down, rest your arm on a table and touch the button on the band with a finger of the other hand. It takes about 30 seconds.') : tr('Подключи браслет на вкладке «Устройство».','Connect the band in the Device tab.');
   const list = []; Object.keys(days).sort().reverse().forEach(k => (days[k].ecg || []).slice().reverse().forEach(e => list.push([k, e])));
-  $('eList').innerHTML = list.length ? list.slice(0, 10).map(([k, e]) => `<div class="row"><span class="l">${k === todayKey() ? 'Сегодня' : fmtD(k)}, ${hm(e.min)}</span><span class="r"><span style="color:${ZCOL[zone('rhr', e.hr)] || 'var(--text)'}">${e.hr}</span><small>уд/мин${e.hrv ? ` · ВСР ${e.hrv}` : ''}</small></span></div>`).join('') : '<div class="empty">Здесь появятся твои записи</div>';
+  $('eList').innerHTML = list.length ? list.slice(0, 10).map(([k, e]) => `<div class="row"><span class="l">${cap(agoText(k))}, ${hm(e.min)}</span><span class="r"><span style="color:${ZCOL[zone('rhr', e.hr)] || 'var(--text)'}">${e.hr}</span><small>${METRICS.hr.unit}${e.hrv ? ` · ${METRICS.hrv.name} ${e.hrv}` : ''}</small></span></div>`).join('') : `<div class="empty">${tr('Здесь появятся твои записи','Your recordings will appear here')}</div>`;
 }
 $('eBtn').onclick = () => ECG.on ? ecgStop(true) : ecgStart();
 // ---- История браслета: записи каждые 5 минут (запрос DF, ответы DF) ----
@@ -2104,7 +2332,7 @@ function histParse(day, pkts){
   saveDay(key);
 }
 // ---- Сон с браслета («точный сон»): запрос E0 day, ответы E0 (b1 — обратный счёт до 0, b3 — день) ----
-// Байты с 4-го каждого пакета склеиваются; запись: A1, длина (2 байта, BE, вместе с заголовком), затем блоки
+// Байты с 4-го каждого пакета склеиваются; запись: A1, длина (2 байта, LE, вместе с заголовком), затем блоки
 // «метка, длина»: A2 контроль, A3 итоги (≥35 байт), A4/A7 бессонница, A5 кривая (длина 2 байта LE), A6 флаги.
 // A3: [0..3] мес день час мин засыпания, [4..7] — пробуждения, [15] качество, [16] пробуждений,
 // [19..20] глубокий, [21..22] лёгкий, [23..24] прочее, [25..26] всего (минуты, LE).
@@ -2138,9 +2366,8 @@ function sleepParse(pkts){
   let pos = 0, found = 0;
   while (pos + 3 <= bytes.length){
     if (bytes[pos] !== 0xA1){ pos++; continue; }
-    const len = (bytes[pos+1] << 8) | bytes[pos+2];
+    const left = bytes.length - pos, fit = v => v >= 30 && v <= left + 3, le = u16le(bytes, pos+1), be = (bytes[pos+1] << 8) | bytes[pos+2], len = fit(le) ? le : fit(be) ? be : left;
     const rec = bytes.slice(pos + 3, pos + len);
-    pos += Math.max(len, 3);
     let q = 0, base = null, curveCompact = false;
     while (q < rec.length){
       const tag = rec[q++];
@@ -2150,7 +2377,8 @@ function sleepParse(pkts){
       const v = rec.slice(q, q + L); q += L;
       if (tag === 0xA3){ base = v; curveCompact = v.length > 0 && v[v.length - 1] === 2; }
     }
-    if (!base || base.length < 27) continue;
+    if (!base || base.length < 27){ pos += 3; continue; }
+    pos += len;
     const [sm, sd, sh, smin, em, ed, eh, emin] = base;
     if (!em || !ed || eh > 23 || sh > 23) continue;
     const now = new Date();
@@ -2169,16 +2397,16 @@ function sleepParse(pkts){
 }
 function onVendor(su, dv){ if (su === VP.nt) vpOn(dv); }
 function vpFind(){
-  if (!VP.ready){ toast('Сначала подключи браслет'); return; }
+  if (!VP.ready){ toast(tr('Сначала подключи браслет','Connect the band first')); return; }
   // у этой модели поиск — команда B5: 0A включить, 0B выключить (старая AE не поддерживается)
-  vpSend(pad20([0xB5, 0x0A])); toast('Браслет вибрирует');
+  vpSend(pad20([0xB5, 0x0A])); toast(tr('Браслет вибрирует','The band is vibrating'));
   clearTimeout(VP.findT); VP.findT = setTimeout(() => vpSend(pad20([0xB5, 0x0B])), 10000);
 }
 function measureHTML(only){
   if (!VP.ready) return '';
   const m = VP.meas, keys = only ? [only] : ['hr','spo2','bp','temp'];
-  if (m && keys.includes(m.k)) return `<div class="card" style="background:var(--card2);margin:12px 0 0;text-align:center"><div class="kick">${MEAS[m.k].name}</div><div class="big">${esc(m.text)}</div><button class="btn ghost" data-meas-stop style="margin-top:10px">Остановить</button></div>`;
-  return `<div class="btns" style="flex-wrap:wrap">${keys.map(k => `<button class="btn ${only ? '' : 'ghost'}" data-meas="${k}" style="${only ? '' : 'flex:1 1 40%'}">${only ? 'Замерить сейчас' : MEAS[k].name}</button>`).join('')}${only ? '' : '<button class="btn ghost" data-go="ecg" style="flex:1 1 40%">ЭКГ</button>'}</div>`;
+  if (m && keys.includes(m.k)) return `<div class="card" style="background:var(--card2);margin:12px 0 0;text-align:center"><div class="kick">${MEAS[m.k].name}</div><div class="big">${esc(m.text)}</div><button class="btn ghost" data-meas-stop style="margin-top:10px">${tr('Остановить','Stop')}</button></div>`;
+  return `<div class="btns" style="flex-wrap:wrap">${keys.map(k => `<button class="btn ${only ? '' : 'ghost'}" data-meas="${k}" style="${only ? '' : 'flex:1 1 40%'}">${only ? tr('Замерить сейчас','Measure now') : MEAS[k].name}</button>`).join('')}${only ? '' : '<button class="btn ghost" data-go="ecg" style="flex:1 1 40%">ЭКГ</button>'}</div>`;
 }
 function bindMeasure(root){
   qa('[data-meas]', root).forEach(x => x.onclick = () => measStart(x.dataset.meas));
@@ -2187,8 +2415,94 @@ function bindMeasure(root){
 function renderMeasure(){
   const v = view(); if (v !== 'device' && v !== 'metric') return;
   if (v === 'device') renderSensors();
-  if ($('mMeasure')){ const k = { hr:'hr', spo2:'spo2', bp:'bp', temp:'temp' }[mKey]; $('mMeasure').innerHTML = view() !== 'metric' ? '' : k ? measureHTML(k) : (mKey === 'hrv' && VP.ready) ? '<div class="btns"><button class="btn" data-go="ecg">Замерить через ЭКГ</button></div>' : ''; bindMeasure($('mMeasure')); }
+  if ($('mMeasure')){ const k = { hr:'hr', spo2:'spo2', bp:'bp', temp:'temp' }[mKey]; $('mMeasure').innerHTML = view() !== 'metric' ? '' : k ? measureHTML(k) : (mKey === 'hrv' && VP.ready) ? `<div class="btns"><button class="btn" data-go="ecg">${tr('Замерить через ЭКГ','Measure with ECG')}</button></div>` : ''; bindMeasure($('mMeasure')); }
 }
+// ---- Уведомления ----
+// Звонки и сообщения браслет получает от самого iPhone (служба ANCS), Pulse просит разрешение и включает всё, что умеет браслет.
+// Переключатели браслета: AD (b1: 01 — записать, 02 — прочитать), по 20 байт; значения 1 — вкл, 2 — выкл, 0 — нет такой функции.
+// b2–b18 — отдельные приложения; b19: старшие 4 бита — номер пакета, младшие — «остальные приложения».
+const NOTI = { pk:{}, ok:null, pair:false, wait:false, deny:false, plan:'', done:false };
+const nset = () => S.notif || (S.notif = { bed:false, bat:false });
+const notiVals = () => Object.values(NOTI.pk).flatMap(p => p.slice(2, 19).concat(p[19] & 15)).filter(v => v === 1 || v === 2);
+const notiAllOn = () => { const v = notiVals(); return v.length ? v.every(x => x === 1) : !!nset().all; };
+const notiRead = () => vpSend(pad20([0xAD, 2]));
+function notiOn(b){
+  for (let o = 0; o + 20 <= b.length; o += 20){
+    const p = Array.from(b.slice(o, o + 20)); if (p[0] !== 0xAD || !(p.slice(2, 19).some(Boolean) || p[19] & 15)) continue;
+    NOTI.pk[p[19] >> 4] = p;
+  }
+  notiKeep(); render();
+}
+// один раз за подключение приводим браслет к выбранному: если «Все приложения» включены — включаем всё
+function notiKeep(){
+  if (!nset().all || !NOTI.ok || NOTI.done || !NOTI.pk[0]) return;
+  clearTimeout(NOTI.k); NOTI.k = setTimeout(() => { if (NOTI.done || !VP.ready) return; NOTI.done = true; if (!notiAllOn()) notiWrite(true); }, 500);
+}
+function notiWrite(on){
+  const v = on ? 1 : 2, sw = x => x === 1 || x === 2 ? v : x;
+  for (const k in NOTI.pk){ const q = NOTI.pk[k].map((x, i) => i < 2 ? x : i < 19 ? sw(x) : (x & 240) | sw(x & 15)); q[1] = 1; NOTI.pk[k] = q; vpSend(q); }
+  clearTimeout(NOTI.t); NOTI.t = setTimeout(notiRead, 900); render();   // перечитываем: показываем то, что записал браслет
+}
+async function notiAll(on){
+  nset().all = on; saveS();
+  if (!on || NOTI.ok){ NOTI.done = true; notiWrite(on); return; }
+  NOTI.wait = true; NOTI.pair = true; NOTI.done = false; render();
+  const fail = t => { NOTI.wait = NOTI.pair = false; nset().all = false; saveS(); toast(t || tr('Не получилось. Попробуй ещё раз', 'It did not work. Try again')); render(); };
+  clearTimeout(NOTI.w); NOTI.w = setTimeout(() => { if (NOTI.wait) fail(); }, 75000);
+  try{ await PulseNative.ancs(true); }catch(e){ clearTimeout(NOTI.w); fail(hintTr(e.hint)); }
+}
+// iPhone сообщил, разрешены ли уведомления для браслета
+window.pulseAncs = (ok, failed) => {
+  NOTI.ok = !!ok;
+  if (ok || failed){ if (failed && NOTI.wait){ nset().all = false; saveS(); toast(tr('Уведомления не разрешены', 'Notifications are not allowed')); } NOTI.wait = NOTI.pair = false; clearTimeout(NOTI.w); }
+  notiKeep(); render();
+};
+// свои напоминания: «Пора спать» — за 15 минут до отбоя, «Браслет садится» — от 20%
+function notiPlan(){
+  if (!window.PulseNative) return;
+  const n = nset(), bed = n.bed ? ((r0(bedPlan(strainOf(tdy())).bed) % 1440) + 1440) % 1440 : null, key = String(bed) + tr('ru', 'en');
+  if (NOTI.plan === key) return; NOTI.plan = key;
+  const at = bed == null ? null : (bed + 1425) % 1440;
+  PulseNative.bedtime(at == null ? null : { h:Math.floor(at/60), m:at % 60, title:tr('Пора спать', 'Time for bed'), body:tr(`Отбой в ${hm(bed)}`, `Bedtime at ${hm(bed)}`) }).catch(() => { NOTI.plan = ''; });
+}
+function notiBattery(pct){
+  if (!window.PulseNative) return;
+  const n = nset(); if (pct > 30 && n.low){ n.low = false; saveS(); }
+  if (n.bat && pct <= 20 && !n.low){ n.low = true; saveS(); PulseNative.notify({ title:tr('Браслет садится', 'Band battery is low'), body:tr(`Осталось ${pct}%`, `${pct}% left`) }).catch(() => {}); }
+}
+async function notiOwn(k, on){
+  const n = nset(); n[k] = on;
+  if (on){ let ok = false; try{ ok = await PulseNative.permit(); }catch(e){} NOTI.deny = !ok; if (!ok) n[k] = false; }
+  if (k === 'bat'){ n.low = false; if (n.bat && batteryNow() != null) notiBattery(batteryNow()); }
+  saveS(); notiPlan(); render();
+}
+const swRow = (ic, n, sub, on, attr, off) => `<label class="mr">${svgI(ic)}<span class="lb">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="sw"><input type="checkbox" ${attr} ${on ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${n}"><span></span></span></label>`;
+function renderNotif(){
+  const n = nset(), off = !VP.ready && !NOTI.wait;
+  $('nfBand').innerHTML = swRow('bell', tr('Все приложения', 'All apps'), off ? tr('Сначала подключи браслет', 'Connect the band first') : NOTI.wait ? tr('Разреши оба запроса iPhone', 'Allow both iPhone requests') : tr('Звонки и всё, что приходит на iPhone', 'Calls and everything your iPhone receives'), NOTI.wait || (NOTI.ok && notiAllOn()) || (off && n.all), 'id="nfAll"', off || NOTI.wait);
+  $('nfAll').onchange = e => notiAll(e.target.checked);
+  const b = bedPlan(strainOf(tdy())).bed;
+  $('nfOwn').innerHTML = swRow('sleep', tr('Пора спать', 'Time for bed'), tr(`за 15 минут до отбоя, ${hm(b)}`, `15 minutes before bedtime, ${hm(b)}`), n.bed, 'data-own="bed"') + swRow('battery', tr('Браслет садится', 'Band battery is low'), tr('когда останется 20%', 'when 20% is left'), n.bat, 'data-own="bat"');
+  qa('[data-own]').forEach(x => x.onchange = () => notiOwn(x.dataset.own, x.checked));
+  $('nfDeny').innerHTML = NOTI.deny ? `<button class="btn ghost" id="nfSet">${tr('Разрешить в настройках iPhone', 'Allow in iPhone Settings')}</button>` : '';
+  if ($('nfSet')) $('nfSet').onclick = () => PulseNative.settings();
+}
+// ---- Меню: язык, будильник, уведомления ----
+function renderMenu(){
+  const go = (ic, n, to, v) => `<button class="mr" data-go="${to}">${svgI(ic)}<span class="lb">${n}</span><span class="t">${v}</span><i class="chev"></i></button>`;
+  $('mnList').innerHTML = `<div class="mr">${svgI('globe')}<span class="lb">${tr('Язык', 'Language')}</span><div class="seg" style="margin:0"><button data-lang="ru" class="${tr('on', '')}">Русский</button><button data-lang="en" class="${tr('', 'on')}">English</button></div></div>`
+    + go('clock', tr('Будильник', 'Alarm'), 'alarm', nextAlarm() || tr('выкл', 'off')) + (window.PulseNative ? go('bell', tr('Уведомления', 'Notifications'), 'notif', nset().all && NOTI.ok !== false ? tr('вкл', 'on') : tr('выкл', 'off')) : '');
+  qa('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; saveS(); notiPlan(); applyLang(); route(); });
+}
+let langNow = null;
+function applyLang(){
+  const l = tr('ru', 'en'); if (langNow === l) return; langNow = l; document.documentElement.lang = l;
+  qa('[data-en]').forEach(e => { if (e.dataset.ru == null) e.dataset.ru = e.textContent; e.textContent = tr(e.dataset.ru, e.dataset.en); });
+  qa('[data-en-a]').forEach(e => { if (e.dataset.ruA == null) e.dataset.ruA = e.getAttribute('aria-label'); e.setAttribute('aria-label', tr(e.dataset.ruA, e.dataset.enA)); });
+}
+// подсказки от приложения iPhone приходят по-русски
+const HINT_EN = { 'Включи Bluetooth в настройках iPhone':'Turn on Bluetooth in iPhone Settings', 'Разреши Pulse доступ к Bluetooth в настройках iPhone':'Allow Pulse to use Bluetooth in iPhone Settings', 'Bluetooth здесь недоступен':'Bluetooth is not available here', 'Bluetooth ещё не готов, попробуй снова':'Bluetooth is not ready yet, try again', 'Браслет не найден. Закрой G Band и поднеси браслет ближе':'Band not found. Close G Band and bring the band closer' };
+const hintTr = h => h ? tr(h, HINT_EN[h] || h) : h;
 // Быстрое подключение: только канал команд (F008) и шаги (FEE7/FEA1)
 function onEvt(t, type, fn){ const k = '_pulse_' + type; if (t[k]) t.removeEventListener(type, t[k]); t[k] = fn; if (fn) t.addEventListener(type, fn); }
 async function fastDiscover(g){
@@ -2238,7 +2552,7 @@ async function discoverAll(g){
 const APP_VER = '29.11-10';
 function rawReport(){ return ['=== ОТЧЁТ PULSE ===', 'Версия: ' + APP_VER, 'Устройство: ' + (BT.dev ? (BT.dev.name || 'без имени') : '—'), 'Браузер: ' + navigator.userAgent, `Сервисов: ${RAW.svc} · пакетов: ${RAW.packets}`, ''].concat(RAW.lines).join('\n'); }
 let userOff = false;
-function onBtDisc(){ SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
+function onBtDisc(){ NOTI.pk = {}; NOTI.done = false; SLP.busy = false; SLP.queue = []; clearTimeout(SLP.t); if (!userOff && BT.dev) setTimeout(() => { if (!BT.connected && !BT.busy && !document.hidden) btConnect(false); }, 3000); userOff = false; HIST.busy = false; HIST.queue = []; clearTimeout(HIST.t); BT.connected = false; BT.hr = null; VP.ready = false; if (VP.meas){ clearTimeout(VP.meas.timer); VP.meas = null; } render(); }
 function onHr(v){
   let bpm; try{ const f = v.getUint8(0); bpm = (f & 1) ? v.getUint16(1, true) : v.getUint8(1); }catch(e){ return; }
   if (!bpm || bpm < 30 || bpm > 230) return;
@@ -2270,11 +2584,11 @@ async function btConnect(pick){
     if (!VP.ch) rawLog('Канал команд F0080003 не найден');
     if (VP.ch){ await vpLogin();
       clearTimeout(VP.loginT); VP.loginT = setTimeout(() => { if (BT.connected && !VP.ready){ rawLog('Браслет молчит — повторяю вход'); vpLogin();
-        VP.loginT = setTimeout(() => { if (BT.connected && !VP.ready){ rawLog('Нет ответа на вход'); toast('Браслет не отвечает — закрой G Band полностью и подключись снова'); } }, 5000); } }, 4000); clearInterval(BT.batPoll); BT.batPoll = setInterval(() => { if (BT.connected && VP.ready) vpBattery(); }, 10*60000); }
-    toast('Браслет подключён');
+        VP.loginT = setTimeout(() => { if (BT.connected && !VP.ready){ rawLog('Нет ответа на вход'); toast(tr('Браслет не отвечает — закрой G Band полностью и подключись снова','The band is not responding. Close G Band completely and connect again')); } }, 5000); } }, 4000); clearInterval(BT.batPoll); BT.batPoll = setInterval(() => { if (BT.connected && VP.ready) vpBattery(); }, 10*60000); }
+    toast(tr('Браслет подключён','Band connected'));
   }catch(e){
     BT.connected = false;
-    if (e && e.hint) toast(e.hint); else if (!(e && e.name === 'NotFoundError')) toast(pick ? 'Не удалось подключиться. Закрой G Band и попробуй снова' : 'Браслет не отвечает');
+    if (e && e.hint) toast(hintTr(e.hint)); else if (!(e && e.name === 'NotFoundError')) toast(pick ? tr('Не удалось подключиться. Закрой G Band и попробуй снова','Could not connect. Close G Band and try again') : tr('Браслет не отвечает','The band is not responding'));
   }
   BT.busy = false; render();
 }
@@ -2297,54 +2611,54 @@ async function btAuto(){
 }
 function resync(){
   if (!VP.ready || HIST.busy || SLP.busy || HRVR.busy || VP.meas || ECG.on || Date.now() - (HIST.last || 0) < 5*60000) return;
-  vpBattery(); histStart(syncDays());
+  vpBattery(); histStart(syncDays()); notiPlan();
 }
 setInterval(() => { if (!document.hidden) resync(); }, 60000);
 window.pulseWake = () => { btAuto(); resync(); };
 function renderConn(){
   const b = batteryNow(), D = dev(), rate = drainRate(), busy = BT.busy || (BT.connected && !VP.ready);
-  const upd = D.syncAt ? (keyOf(D.syncAt) === todayKey() ? 'в ' + new Date(D.syncAt).toTimeString().slice(0,5) : agoText(keyOf(D.syncAt))) : '';
-  const st = busy ? ['var(--y)', 'Подключаюсь…', ''] : !BT.connected ? ['var(--dim)', 'Не подключён', upd] : HIST.busy ? ['var(--g)', 'Обновляю', `${Math.min(HIST.done + 1, HIST.total)} из ${HIST.total}`] : ['var(--g)', 'Подключён', upd];
-  $('dvState').innerHTML = `<span class="dot" style="background:${st[0]}"></span><span style="font-weight:600">${st[1]}</span>${st[2] ? `<span style="color:var(--mute)">${HIST.busy && BT.connected ? '' : 'обновлено '}${st[2]}</span>` : ''}`;
-  const n = b == null ? 0 : Math.floor(b / rate), btn = !HAS_BT ? '' : !BT.connected ? `<button class="btn sm" id="btOn" ${BT.busy ? 'disabled' : ''}>Подключить</button>` : VP.ready ? '<button class="btn sm" id="btFind">Найти</button>' : '';
-  $('dvConn').innerHTML = (b == null && btn ? btn.replace('btn sm', 'btn') : b == null ? '' : `<div class="card strip" style="padding-right:${btn ? 8 : 16}px;min-height:64px"><span>Хватит <span style="color:${batColor(b)}">${n < 1 ? 'меньше чем на день' : `на ${n} ${plural(n, 'день', 'дня', 'дней')}`}</span></span>${btn}</div>`)
-    + (HAS_BT ? '' : '<div class="note" style="text-align:center">Чтобы подключить браслет, открой Pulse в Bluefy</div>');
-  $('dvLinks').innerHTML = (RAW.lines.length ? '<button class="tbtn" id="btRep">Отчёт</button>' : '') + (BT.connected ? '<button class="tbtn" id="btOff">Отключить</button>' : '');
+  const upd = D.syncAt ? (keyOf(D.syncAt) === todayKey() ? tr('в ','at ') + new Date(D.syncAt).toTimeString().slice(0,5) : agoText(keyOf(D.syncAt))) : '';
+  const st = busy ? ['var(--y)', tr('Подключаюсь…','Connecting…'), ''] : !BT.connected ? ['var(--dim)', tr('Не подключён','Not connected'), upd] : HIST.busy ? ['var(--g)', tr('Обновляю','Updating'), `${Math.min(HIST.done + 1, HIST.total)} ${tr('из','of')} ${HIST.total}`] : ['var(--g)', tr('Подключён','Connected'), upd];
+  $('dvState').innerHTML = `<span class="dot" style="background:${st[0]}"></span><span style="font-weight:600">${st[1]}</span>${st[2] ? `<span style="color:var(--mute)">${HIST.busy && BT.connected ? '' : tr('обновлено ','updated ')}${st[2]}</span>` : ''}`;
+  const n = b == null ? 0 : Math.floor(b / rate), btn = !HAS_BT ? '' : !BT.connected ? `<button class="btn sm" id="btOn" ${BT.busy ? 'disabled' : ''}>${tr('Подключить','Connect')}</button>` : VP.ready ? `<button class="btn sm" id="btFind">${tr('Найти','Find')}</button>` : '';
+  $('dvConn').innerHTML = (b == null && btn ? btn.replace('btn sm', 'btn') : b == null ? '' : `<div class="card strip" style="padding-right:${btn ? 8 : 16}px;min-height:64px"><span>${tr('Хватит ','')}<span style="color:${batColor(b)}">${n < 1 ? tr('меньше чем на день','Less than a day') : tr(`на ${n} ${plural(n, 'день', 'дня', 'дней')}`, `${n} day${n > 1 ? 's' : ''}`)}</span>${tr('',' left')}</span>${btn}</div>`)
+    + (HAS_BT ? '' : `<div class="note" style="text-align:center">${tr('Чтобы подключить браслет, открой Pulse в Bluefy','Open Pulse in Bluefy to connect the band')}</div>`);
+  $('dvLinks').innerHTML = (RAW.lines.length ? `<button class="tbtn" id="btRep">${tr('Отчёт','Report')}</button>` : '') + (BT.connected ? `<button class="tbtn" id="btOff">${tr('Отключить','Disconnect')}</button>` : '');
   if ($('btOn')) $('btOn').onclick = () => btConnect(true);
   if ($('btOff')) $('btOff').onclick = () => { userOff = true; try{ BT.dev.gatt.disconnect(); }catch(e){} if (BT.connected) onBtDisc(); };
   if ($('btFind')) $('btFind').onclick = vpFind;
   if ($('btRep')) $('btRep').onclick = async () => {
     const t = rawReport();
-    try{ await navigator.clipboard.writeText(t); toast('Отчёт скопирован — вставь в чат'); }
-    catch(e){ const b = $('btRepBox'); b.value = t; b.hidden = false; b.focus(); b.select(); toast('Выдели текст и скопируй'); }
+    try{ await navigator.clipboard.writeText(t); toast(tr('Отчёт скопирован — вставь в чат','Report copied, paste it into the chat')); }
+    catch(e){ const b = $('btRepBox'); b.value = t; b.hidden = false; b.focus(); b.select(); toast(tr('Выдели текст и скопируй','Select the text and copy it')); }
   };
 }
 // строка: нажатие — замер (без браслета — история), нажатие на цифру — история
 function renderSensors(){
   const el = $('dvSensors'), m = VP.meas;
-  $('dvHint').textContent = VP.ready ? 'нажми на строку' : '';
+  $('dvHint').textContent = VP.ready ? tr('нажми на строку','tap a row') : '';
   el.innerHTML = SENSORS.map(x => {
-    if (m && m.k === x.k) return `<div class="mr" style="padding:8px 0">${svgI(x.k)}<span class="lb">${x.n}<small>${esc(m.text)}</small></span><span class="mv">${m.val == null ? '' : esc(x.fmt(m.val))}</span><button class="stop" data-meas-stop>Стоп</button></div>`;
+    if (m && m.k === x.k) return `<div class="mr" style="padding:8px 0">${svgI(x.k)}<span class="lb">${x.n}<small>${esc(m.text)}</small></span><span class="mv">${m.val == null ? '' : esc(x.fmt(m.val))}</span><button class="stop" data-meas-stop>${tr('Стоп','Stop')}</button></div>`;
     const l = lastSample(x.k), z = l ? x.z(l.v) : null;
-    return `<div class="mr" style="gap:0"><button class="mm" ${VP.ready ? `data-meas="${x.k}"` : `data-go="m-${x.k}"`}>${svgI(x.k)}<span class="lb">${x.n}</span><span class="t">${l ? whenText(l.key, l.min) : ''}</span></button><button class="mg" data-go="m-${x.k}" aria-label="${x.n}: история"><span class="mv">${l ? esc(x.fmt(l.v)) : '—'}</span><span class="dot" style="background:${z ? ZCOL[z] : 'var(--dim)'}"></span></button></div>`;
+    return `<div class="mr" style="gap:0"><button class="mm" ${VP.ready ? `data-meas="${x.k}"` : `data-go="m-${x.k}"`}>${svgI(x.k)}<span class="lb">${x.n}</span><span class="t">${l ? whenText(l.key, l.min) : ''}</span></button><button class="mg" data-go="m-${x.k}" aria-label="${x.n}: ${tr('история','history')}"><span class="mv">${l ? esc(x.fmt(l.v)) : '—'}</span><span class="dot" style="background:${z ? ZCOL[z] : 'var(--dim)'}"></span></button></div>`;
   }).join('') + (() => { const le = lastEcg(), z = le ? zone('rhr', le.e.hr) : null;
-    return `<button class="mr" data-go="ecg">${svgI('ecg')}<span class="lb">ЭКГ</span><span style="font-size:13px;color:var(--mute)">${le ? whenText(le.key, le.e.min) : ''}</span><span class="mv">${le ? le.e.hr : '—'}</span><span class="dot" style="background:${z ? ZCOL[z] : 'var(--dim)'}"></span></button>`; })();
+    return `<button class="mr" data-go="ecg">${svgI('ecg')}<span class="lb">${tr('ЭКГ','ECG')}</span><span style="font-size:13px;color:var(--mute)">${le ? whenText(le.key, le.e.min) : ''}</span><span class="mv">${le ? le.e.hr : '—'}</span><span class="dot" style="background:${z ? ZCOL[z] : 'var(--dim)'}"></span></button>`; })();
   bindMeasure(el);
 }
 function renderDevice(){
   const b = batteryNow();
   $('ttl').textContent = devName();
-  ring($('dvRing'), b, batColor(b), { label:'Заряд', spin: BT.busy || (BT.connected && (!VP.ready || HIST.busy || SLP.busy)) });
+  ring($('dvRing'), b, batColor(b), { label:tr('Заряд','Battery'), spin: BT.busy || (BT.connected && (!VP.ready || HIST.busy || SLP.busy)) });
   renderConn(); renderSensors();
 }
 $('ttl').onclick = () => { if (view() !== 'device') return; $('dvRen').hidden = !$('dvRen').hidden; if (!$('dvRen').hidden){ $('dvNameIn').value = devName(); $('dvNameIn').focus(); } };
 $('dvNameSave').onclick = () => { const v = $('dvNameIn').value.trim().slice(0,16) || 'Loop'; dev().name = v; saveS(); $('dvRen').hidden = true; render(); };
 
 // ================= роутер =================
-const TITLES = { home:'Сегодня', food:'Питание', alarm:'Будильник', sleep:'Сон', device:'Устройство', morning:'Утренний ввод', metric:'', setup:'Мои данные', prefs:'Профиль', ecg:'ЭКГ', load:'Сегодня', rec:'Сегодня' };
-const MAIN = ['home','device','sleep'];
+const TITLES = { home:['Сегодня','Today'], food:['Питание','Food'], health:['Здоровье','Health'], age:['Возраст','Age'], menu:['Меню','Menu'], alarm:['Будильник','Alarm'], sleep:['Сон','Sleep'], device:['Устройство','Device'], morning:['Утренний ввод','Morning'], metric:['',''], setup:['Мои данные','About you'], prefs:['Профиль','Profile'], ecg:['ЭКГ','ECG'], notif:['Уведомления','Notifications'], load:['',''], rec:['',''] };
+const MAIN = ['home','health','sleep','device'];
 let lastMain = 'home', curView = 'home', backTo = 'home';
-const view = () => { const v = (location.hash || '#home').slice(1); if (v === 'alarm') return 'sleep'; if (/^m-/.test(v) && METRICS[v.slice(2)]) return 'metric'; return TITLES[v] != null ? v : 'home'; };
+const view = () => { const v = (location.hash || '#home').slice(1); if (/^m-/.test(v) && METRICS[v.slice(2)]) return 'metric'; return TITLES[v] != null ? v : 'home'; };
 // Перерисовка: не чаще одного раза за кадр и только той вкладки, что сейчас открыта
 let renderQueued = false;
 function render(){
@@ -2355,35 +2669,45 @@ function render(){
 function renderChip(){
   const b = batteryNow();
   $('devBat').textContent = b == null ? '' : b + '%';
-  $('devFill').setAttribute('width', b == null ? 0 : Math.max(1.5, 15.5*b/100)); $('devFill').style.fill = batColor(b);
+  $('devDot').style.background = VP.ready ? 'var(--g)' : 'var(--dim)';
 }
 function renderNow(){
   try{ estSleepAll(); }catch(e){}
-  sortDays(); renderChip();
+  applyLang(); sortDays(); renderChip();
   const v = view();
   if (v === 'home') renderHome();
   else if (v === 'food') renderFood();
-  else if (v === 'sleep'){ renderSleep(); renderAlarms(); }
+  else if (v === 'sleep') renderSleep();
+  else if (v === 'health') renderHealth();
+  else if (v === 'age') renderAge();
+  else if (v === 'menu') renderMenu();
+  else if (v === 'alarm') renderAlarms();
   else if (v === 'device') renderDevice();
   else if (v === 'prefs') renderPrefs();
   else if (v === 'metric') renderMetric();
   else if (v === 'ecg') renderEcg();
+  else if (v === 'notif') renderNotif();
   else if (v === 'load') renderLoad();
   else if (v === 'rec') renderRec();
+  if (v === 'rec' || v === 'load') $('ttl').textContent = dayLabel(selK());
 }
 function route(){
   if (loaded && !(S.birth && S.height) && view() !== 'setup'){ location.hash = '#setup'; return; }
   const v = view();
   if (MAIN.includes(v)) lastMain = v;
   // «Назад» ведёт туда, откуда пришли; со «Сна» и вкладок — на «Сегодня»
-  if (v !== curView){ backTo = MAIN.includes(v) ? 'home' : v === 'metric' && curView === 'rec' ? 'rec' : lastMain; curView = v; }
-  if (v === 'metric'){ mKey = location.hash.slice(3); mOffset = 0; }
+  const from = curView;
+  if (v !== from){ backTo = MAIN.includes(v) ? 'home' : v === 'metric' && (from === 'rec' || from === 'load') ? from : (v === 'alarm' || v === 'notif') && from === 'menu' ? 'menu' : lastMain; curView = v; }
+  if (v === 'health' || v === 'device') dOff = 0;
+  if (v === 'metric' && (from !== v || mKey !== location.hash.slice(3))){ mKey = location.hash.slice(3); mOffset = from === 'rec' || from === 'load' || from === 'home' ? dOff : 0; }
   qa('.view').forEach(s => s.classList.toggle('on', s.id === 'v-'+v));
   qa('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === lastMain));
-  $('ttl').textContent = v === 'metric' ? METRICS[mKey].name : v === 'device' ? devName() : TITLES[v];
+  $('ttl').textContent = v === 'metric' ? METRICS[mKey].name : v === 'device' ? devName() : tr(...TITLES[v]);
   $('hdHome').hidden = v !== 'home'; $('hdSub').hidden = v === 'home';
-  $('back').hidden = v === 'device' || (v === 'setup' && !S.birth);
+  $('menuBtn').hidden = v !== 'device';
+  $('back').hidden = v === 'device' || v === 'health' || (v === 'setup' && !S.birth);
   if (v === 'morning'){ qi = 0; renderQuick(); }
+  if (v === 'notif' && VP.ready && !NOTI.pk[0]) notiRead();
   if (v === 'setup'){ si = 0; draft = null; renderSetup(); }
   window.scrollTo(0, 0);
   render();
@@ -2391,8 +2715,9 @@ function route(){
 $('back').onclick = () => { location.hash = '#' + backTo; };
 document.addEventListener('click', e => { const el = e.target.closest('[data-go]'); if (el) location.hash = '#' + el.dataset.go; });
 window.addEventListener('hashchange', route);
-document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); btAuto(); resync(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ dOff = 0; render(); btAuto(); resync(); } });
 
+if (window.PulseNative) setTimeout(notiPlan, 3000);
 route();
 initStore();
 initAI();

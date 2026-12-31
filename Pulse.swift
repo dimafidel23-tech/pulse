@@ -2,6 +2,7 @@
 import UIKit
 import WebKit
 import CoreBluetooth
+import UserNotifications
 
 typealias Reply = (Any?, String?) -> Void
 
@@ -30,6 +31,13 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private var scanNames: [String] = []
     private var scanBest: (CBPeripheral, String, Int)?
     private var lastWake = Date.distantPast
+
+    // Уведомления iPhone на браслете (ANCS): включает человек. Если браслет или iPhone откажут, связь остаётся обычной.
+    private var ancs = UserDefaults.standard.bool(forKey: "ancs")
+    private var ancsWasOK = UserDefaults.standard.bool(forKey: "ancsWasOK")
+    private var ancsTry = 0
+    private var linkedAt = Date.distantPast
+    private var switching = false
 
     override init() {
         super.init()
@@ -60,6 +68,13 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         case "disconnect":
             keep(false)
             if let p = band { central.cancelPeripheralConnection(p) }
+            reply(true, nil)
+        case "ancs":
+            guard let p = linked(reply) else { return }
+            if p.ancsAuthorized { setAncs(true); tellAncs(); return reply(true, nil) }
+            setAncs(true); keep(true)
+            switching = true                       // переподключаемся уже с просьбой о доступе
+            central.cancelPeripheralConnection(p)
             reply(true, nil)
         case "services":
             guard let p = linked(reply) else { return }
@@ -175,12 +190,12 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         }
         guard let p = band else { return reply(nil, "NetworkError|Нет браслета") }
         keep(true)
-        if p.state == .connected { return reply(true, nil) }
+        if p.state == .connected { tellAncs(); return reply(true, nil) }
         var done = false
         onConnect.append { v, e in if !done { done = true; reply(v, e) } }
-        central.connect(p, options: nil)
+        link(p)
         // страница перестаёт ждать, но система продолжает: как только браслет окажется рядом, свяжется сама
-        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { if !done { done = true; reply(nil, "NetworkError|Браслет не отвечает") } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (ancs && !ancsWasOK ? 60 : 15)) { if !done { done = true; reply(nil, "NetworkError|Браслет не отвечает") } }
     }
 
     private func relink() {
@@ -189,8 +204,38 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             band = central.retrievePeripherals(withIdentifiers: [u]).first
             band?.delegate = self
         }
-        if let p = band, p.state != .connected { central.connect(p, options: nil) }
+        if let p = band, p.state != .connected { link(p) }
     }
+
+    private func link(_ p: CBPeripheral) {
+        guard ancs else { return central.connect(p, options: nil) }
+        central.connect(p, options: [CBConnectPeripheralOptionRequiresANCS: true])
+        guard !ancsWasOK else { return }
+        ancsTry += 1
+        let n = ancsTry
+        DispatchQueue.main.asyncAfter(deadline: .now() + 70) { [weak self] in
+            guard let self = self, n == self.ancsTry, self.ancs, !self.ancsWasOK, self.band?.ancsAuthorized != true else { return }
+            self.dropAncs()
+        }
+    }
+
+    private func setAncs(_ on: Bool) { ancs = on; UserDefaults.standard.set(on, forKey: "ancs") }
+
+    // Доступ не дали: возвращаем обычную связь без уведомлений
+    private func dropAncs() {
+        setAncs(false); ancsTry += 1
+        js?("__pulse.ancs(false,true)")
+        if let p = band, p.state != .connected { central.cancelPeripheralConnection(p); relink() }
+    }
+
+    private func tellAncs() {
+        let ok = band?.state == .connected && band?.ancsAuthorized == true
+        if ok && !ancsWasOK { ancsWasOK = true; UserDefaults.standard.set(true, forKey: "ancsWasOK") }
+        if ok && !ancs { setAncs(true) }
+        js?("__pulse.ancs(\(ok),false)")
+    }
+
+    func centralManager(_ c: CBCentralManager, didUpdateANCSAuthorizationFor p: CBPeripheral) { tellAncs() }
 
     // MARK: ответы системы
 
@@ -219,17 +264,22 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
         let w = onConnect; onConnect = []
         w.forEach { $0(true, nil) }
+        linkedAt = Date()
+        tellAncs()
         wake(force: true)        // связь вернулась сама — страница подхватит и заберёт данные
     }
 
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
         let w = onConnect; onConnect = []
         w.forEach { $0(nil, "NetworkError|" + (error?.localizedDescription ?? "Не удалось подключиться")) }
+        if ancs && !ancsWasOK { dropAncs() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.relink() }
     }
 
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
         drop()
+        if switching { switching = false }
+        else if ancs && !ancsWasOK && Date().timeIntervalSince(linkedAt) < 40 { dropAncs() }
         if p.identifier == band?.identifier { relink() }
     }
 
@@ -308,6 +358,41 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 }
 
+// MARK: - Напоминания Pulse
+
+final class Remind: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = Remind()
+    private let center = UNUserNotificationCenter.current()
+
+    func start() { center.delegate = self }
+
+    func permit(_ reply: @escaping Reply) {
+        center.requestAuthorization(options: [.alert, .sound]) { ok, _ in reply(ok, nil) }
+    }
+
+    func bedtime(_ at: [String: Any], _ reply: @escaping Reply) {
+        center.removePendingNotificationRequests(withIdentifiers: ["bed"])
+        guard let h = at["h"] as? Int, let m = at["m"] as? Int else { return reply(true, nil) }
+        add("bed", at, UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: h, minute: m), repeats: true), reply)
+    }
+
+    func now(_ m: [String: Any], _ reply: @escaping Reply) { add("now", m, nil, reply) }
+
+    private func add(_ id: String, _ m: [String: Any], _ t: UNNotificationTrigger?, _ reply: @escaping Reply) {
+        let c = UNMutableNotificationContent()
+        c.title = m["title"] as? String ?? "Pulse"
+        c.body = m["body"] as? String ?? ""
+        c.sound = .default
+        center.add(UNNotificationRequest(identifier: id, content: c, trigger: t)) { e in
+            reply(e == nil ? true : nil, e.map { "NetworkError|" + $0.localizedDescription })
+        }
+    }
+
+    // показывать и когда Pulse открыт
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification,
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) { done([.banner, .sound]) }
+}
+
 // MARK: - Файл с копией данных
 
 enum Vault {
@@ -373,6 +458,12 @@ final class Screen: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
         case "save": replyHandler(Vault.save(m["data"] as? String ?? ""), nil)
         case "copy": UIPasteboard.general.string = m["data"] as? String; replyHandler(true, nil)
         case "paste": replyHandler(UIPasteboard.general.string ?? "", nil)
+        case "permit": Remind.shared.permit { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
+        case "bedtime": Remind.shared.bedtime(m["at"] as? [String: Any] ?? [:]) { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
+        case "alert": Remind.shared.now(m) { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
+        case "settings":
+            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+            replyHandler(true, nil)
         default: Band.shared.handle(m) { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
         }
     }
@@ -386,6 +477,7 @@ final class Screen: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        Remind.shared.start()
         _ = Band.shared            // сразу: iOS может поднять приложение в фоне ради браслета
         return true
     }

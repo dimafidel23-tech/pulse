@@ -7,7 +7,8 @@
     if (x.name === 'HintError') x.hint = x.message;           // текст, который можно показать человеку
     throw x;
   });
-  window.PulseNative = { paste: () => call({ op:'paste' }) };
+  window.PulseNative = { paste: () => call({ op:'paste' }), ancs: on => call({ op:'ancs', on }), permit: () => call({ op:'permit' }),
+    bedtime: b => call({ op:'bedtime', at:b || {} }), notify: n => call({ op:'alert', title:n.title, body:n.body }), settings: () => call({ op:'settings' }) };
 
   // ---- данные: localStorage как раньше + копия в файле ----
   const KEY = 'pulse2-cache', set = Storage.prototype.setItem;
@@ -62,6 +63,7 @@
   window.__pulse = {
     value(svc, uuid, b64){ const c = chars.get(svc + '|' + uuid); if (!c) return; c.value = toView(b64); c.dispatchEvent(new Event('characteristicvaluechanged')); },
     lost(id){ const d = devs.get(id); if (d && d.gatt.connected){ d.gatt.connected = false; d.dispatchEvent(new Event('gattserverdisconnected')); } },
+    ancs(ok, failed){ if (window.pulseAncs) window.pulseAncs(ok, failed); },
     wake(){ if (window.pulseWake) window.pulseWake(); }
   };
 
