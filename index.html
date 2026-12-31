@@ -459,6 +459,7 @@ nav svg{width:23px;height:23px}
       <input id="sInput" aria-label="Значение">
       <div class="sub" id="sAge"></div>
       <div class="btns"><button class="btn ghost" id="sPrev">Назад</button><button class="btn" id="sNext">Далее</button></div>
+      <button class="btn ghost" id="sImp" hidden style="margin-top:8px">Перенести из Bluefy</button>
     </div>
   </section>
 
@@ -1519,6 +1520,7 @@ const SETUP = [
 ];
 let si = 0, draft = null;
 function renderSetup(){
+  $('sImp').hidden = !window.PulseNative || Object.keys(days).length > 0;
   if (!draft) draft = { birth:S.birth || '', height:S.height || '', weight:S.weight || '' };
   const s = SETUP[si], inp = $('sInput');
   $('sdots').innerHTML = SETUP.map((_,i)=>`<i class="${i<=si?'on':''}"></i>`).join('');
@@ -1578,6 +1580,15 @@ $('pasteApply').onclick = async () => {
   let n = 0;
   for (const d of list){ if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')) continue; days[d.date] = d; n++; await writeDoc(d.date); }
   cacheLocal(); render(); toast(`Загружено дней: ${n}`);
+};
+
+// перенос всей истории из Bluefy: там «Скопировать все данные», здесь — вставка одной кнопкой (только в приложении для iPhone)
+$('sImp').onclick = async () => {
+  let o = null; try{ o = JSON.parse(await PulseNative.paste()); }catch(e){}
+  const list = o && o.days && typeof o.days === 'object' ? Object.entries(o.days).filter(([k, d]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && d && d.date === k) : [];
+  if (!list.length || !o.settings){ toast('Сначала скопируй данные в Bluefy'); return; }
+  days = Object.fromEntries(list); S = Object.assign(defaultsS(), o.settings); S.live = null;
+  sortDays(); cacheLocal(); toast(`Перенесено дней: ${list.length}`); location.hash = '#home'; btAuto();
 };
 
 // импорт из Apple Здоровья
@@ -2018,20 +2029,20 @@ function syncDays(){
 const HIST = { busy:false, queue:[], day:0, pkts:[], t:null, done:0, total:0, last:null };
 function histStart(days){
   if (HIST.busy || !VP.ready) return;
-  HIST.queue = days.slice(); HIST.total = days.length; HIST.done = 0;
+  HIST.queue = days.slice(); HIST.total = days.length; HIST.done = 0; HIST.ok = true;
   histNext();
 }
 function histNext(){
   clearTimeout(HIST.t);
   if (!HIST.queue.length || !VP.ready){
     const sd = HIST.total >= 3 ? [0, 1, 2] : HIST.total === 2 ? [0, 1] : [0];
-    HIST.busy = false; HIST.last = Date.now(); dev().syncAt = HIST.last; saveS(); render();
+    HIST.busy = false; HIST.last = Date.now(); if (HIST.ok){ dev().syncAt = HIST.last; saveS(); } render();
     sleepStart(sd);
     return;
   }
   HIST.busy = true; HIST.day = HIST.queue.shift(); HIST.pkts = [];
   vpSend(pad20([0xDF, 1, 0, HIST.day]));
-  HIST.t = setTimeout(histFinish, 15000);
+  HIST.t = setTimeout(histCut, 15000);
   render();
 }
 function histOn(b){
@@ -2039,8 +2050,9 @@ function histOn(b){
   HIST.pkts.push(b);
   clearTimeout(HIST.t);
   if (b[1] === 0xFF && b[2] === 0xFF) histFinish();
-  else HIST.t = setTimeout(histFinish, 5000);
+  else HIST.t = setTimeout(histCut, 5000);
 }
+function histCut(){ HIST.ok = false; histFinish(); }   // браслет замолчал, не дослав историю
 function histFinish(){
   clearTimeout(HIST.t);
   try{ histParse(HIST.day, HIST.pkts); }catch(e){ rawLog('История: ' + (e.message || e)); }
@@ -2262,7 +2274,7 @@ async function btConnect(pick){
     toast('Браслет подключён');
   }catch(e){
     BT.connected = false;
-    if (!(e && e.name === 'NotFoundError')) toast(pick ? 'Не удалось подключиться. Закрой G Band и попробуй снова' : 'Браслет не отвечает');
+    if (e && e.hint) toast(e.hint); else if (!(e && e.name === 'NotFoundError')) toast(pick ? 'Не удалось подключиться. Закрой G Band и попробуй снова' : 'Браслет не отвечает');
   }
   BT.busy = false; render();
 }
@@ -2283,6 +2295,12 @@ async function btAuto(){
     } else await btConnect(false);
   }catch(e){ rawLog('Автоподключение: ' + (e.message || e)); }
 }
+function resync(){
+  if (!VP.ready || HIST.busy || SLP.busy || HRVR.busy || VP.meas || ECG.on || Date.now() - (HIST.last || 0) < 5*60000) return;
+  vpBattery(); histStart(syncDays());
+}
+setInterval(() => { if (!document.hidden) resync(); }, 60000);
+window.pulseWake = () => { btAuto(); resync(); };
 function renderConn(){
   const b = batteryNow(), D = dev(), rate = drainRate(), busy = BT.busy || (BT.connected && !VP.ready);
   const upd = D.syncAt ? (keyOf(D.syncAt) === todayKey() ? 'в ' + new Date(D.syncAt).toTimeString().slice(0,5) : agoText(keyOf(D.syncAt))) : '';
@@ -2373,7 +2391,7 @@ function route(){
 $('back').onclick = () => { location.hash = '#' + backTo; };
 document.addEventListener('click', e => { const el = e.target.closest('[data-go]'); if (el) location.hash = '#' + el.dataset.go; });
 window.addEventListener('hashchange', route);
-document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); btAuto(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); btAuto(); resync(); } });
 
 route();
 initStore();
