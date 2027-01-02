@@ -13,8 +13,10 @@ jobs:
       - name: Сборка без подписи
         run: |
           set -euo pipefail
+          swiftc -swift-version 5 -parse-as-library Charge.swift check.swift -o check
+          ./check
           A=Payload/Pulse.app; mkdir -p "$A"
-          xcrun -sdk iphoneos swiftc -swift-version 5 -O -target arm64-apple-ios15.0 -module-name Pulse -parse-as-library Pulse.swift -o "$A/Pulse"
+          xcrun -sdk iphoneos swiftc -swift-version 5 -O -target arm64-apple-ios15.0 -module-name Pulse -parse-as-library Pulse.swift Charge.swift -o "$A/Pulse"
           cp Info.plist index.html native.js "$A/"
           python3 -c "import re,base64;t=open('index.html',encoding='utf-8').read();open('Icon.png','wb').write(base64.b64decode(re.search(r'apple-touch-icon\" href=\"data:image/png;base64,([^\"]+)',t).group(1)))"
           sips -z 180 180 Icon.png --out "$A/Icon@3x.png" >/dev/null
