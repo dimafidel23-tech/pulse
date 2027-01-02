@@ -8,7 +8,7 @@
     throw x;
   });
   window.PulseNative = { paste: () => call({ op:'paste' }), ancs: on => call({ op:'ancs', on }), permit: () => call({ op:'permit' }),
-    bedtime: b => call({ op:'bedtime', at:b || {} }), notify: n => call({ op:'alert', title:n.title, body:n.body }), settings: () => call({ op:'settings' }) };
+    bedtime: b => call({ op:'bedtime', at:b || {} }), battery: t => call({ op:'battery', t }), settings: () => call({ op:'settings' }) };
 
   // ---- данные: localStorage как раньше + копия в файле ----
   const KEY = 'pulse2-cache', set = Storage.prototype.setItem;

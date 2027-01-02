@@ -3,6 +3,7 @@ import UIKit
 import WebKit
 import CoreBluetooth
 import UserNotifications
+import BackgroundTasks
 
 typealias Reply = (Any?, String?) -> Void
 
@@ -66,7 +67,7 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
                 self.connect(m["id"] as? String ?? "", reply)
             }
         case "disconnect":
-            keep(false)
+            keep(false); Remind.shared.linked()
             if let p = band { central.cancelPeripheralConnection(p) }
             reply(true, nil)
         case "ancs":
@@ -265,6 +266,7 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         let w = onConnect; onConnect = []
         w.forEach { $0(true, nil) }
         linkedAt = Date()
+        Remind.shared.linked()
         tellAncs()
         wake(force: true)        // связь вернулась сама — страница подхватит и заберёт данные
     }
@@ -278,6 +280,7 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
         drop()
+        if wanted && !switching { Remind.shared.lost() }
         if switching { switching = false }
         else if ancs && !ancsWasOK && Date().timeIntervalSince(linkedAt) < 40 { dropAncs() }
         if p.identifier == band?.identifier { relink() }
@@ -319,6 +322,7 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         let b64 = c.value?.base64EncodedString() ?? ""
         answer(&onRead, c, b64, error)
         guard error == nil, c.isNotifying, let s = c.service else { return }
+        if let v = c.value, let pct = Charge.percent([UInt8](v)), Band.full(s.uuid) == Band.main { Remind.shared.charge(pct) }
         js?("__pulse.value('\(Band.full(s.uuid))','\(Band.full(c.uuid))','\(b64)')")
         wake(force: false)
     }
@@ -337,6 +341,7 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         if !background { if force { js?("__pulse.wake()") }; return }
         guard force || Date().timeIntervalSince(lastWake) > 30 * 60 else { return }
         lastWake = Date()
+        askCharge()
         var task = UIBackgroundTaskIdentifier.invalid
         let end = { if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid } }
         task = UIApplication.shared.beginBackgroundTask(withName: "band") { end() }
@@ -344,7 +349,20 @@ final class Band: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 25) { end() }
     }
 
+    // Заряд спрашиваем напрямую, не через страницу: в фоне она может спать
+    func askCharge() {
+        guard let p = band, p.state == .connected, let s = p.services?.first(where: { Band.full($0.uuid) == Band.main }),
+              let c = s.characteristics?.first(where: { Band.full($0.uuid) == Band.main.replacingOccurrences(of: "f0080001", with: "f0080003") })
+        else { return }
+        p.writeValue(Data([0xA0] + [UInt8](repeating: 0, count: 19)), for: c, type: c.properties.contains(.write) ? .withResponse : .withoutResponse)
+    }
+
+    // Проверка по расписанию iOS: браслет мог долго молчать
+    func check() { relink(); wake(force: true) }
+
     // MARK: мелочи
+
+    static let main = "f0080001-0451-4000-b000-000000000000"
 
     static func full(_ u: CBUUID) -> String {
         let s = u.uuidString.lowercased(), tail = "-0000-1000-8000-00805f9b34fb"
@@ -376,7 +394,42 @@ final class Remind: NSObject, UNUserNotificationCenterDelegate {
         add("bed", at, UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: h, minute: m), repeats: true), reply)
     }
 
-    func now(_ m: [String: Any], _ reply: @escaping Reply) { add("now", m, nil, reply) }
+    // MARK: заряд браслета. Тексты присылает страница, пороги — Charge.swift
+    private let store = UserDefaults.standard
+    private var texts: [String: String]? { store.dictionary(forKey: "batTexts") as? [String: String] }
+
+    func battery(_ t: [String: Any], _ reply: @escaping Reply) {
+        guard t["on"] as? Bool == true else {
+            store.removeObject(forKey: "batTexts"); linked()
+            return reply(true, nil)
+        }
+        let first = texts == nil
+        store.set(t.compactMapValues { $0 as? String }, forKey: "batTexts")
+        if first { store.set(0, forKey: "batLast"); Band.shared.askCharge() }
+        reply(true, nil)
+    }
+
+    func charge(_ pct: Int) {
+        store.set(pct, forKey: "batPct")
+        guard let t = texts else { return }
+        let r = Charge.next(pct, last: store.integer(forKey: "batLast"))
+        store.set(r.last, forKey: "batLast")
+        if r.warn { add("bat", ["title": t["low"] ?? "", "body": (t["left"] ?? "").replacingOccurrences(of: "#", with: "\(pct)")], nil) { _, _ in } }
+        else if r.last == 0 { center.removeDeliveredNotifications(withIdentifiers: ["bat"]) }
+    }
+
+    // Связь пропала: если за 10 минут не вернётся, iPhone сам покажет предупреждение, даже если приложение спит
+    func lost() {
+        guard let t = texts else { return }
+        let pct = store.integer(forKey: "batPct"), dead = pct > 0 && pct <= 10
+        add("lost", ["title": t[dead ? "dead" : "lost"] ?? "", "body": t[dead ? "deadText" : "lostText"] ?? ""],
+            UNTimeIntervalNotificationTrigger(timeInterval: 600, repeats: false)) { _, _ in }
+    }
+
+    func linked() {
+        center.removePendingNotificationRequests(withIdentifiers: ["lost"])
+        center.removeDeliveredNotifications(withIdentifiers: ["lost"])
+    }
 
     private func add(_ id: String, _ m: [String: Any], _ t: UNNotificationTrigger?, _ reply: @escaping Reply) {
         let c = UNMutableNotificationContent()
@@ -460,7 +513,7 @@ final class Screen: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
         case "paste": replyHandler(UIPasteboard.general.string ?? "", nil)
         case "permit": Remind.shared.permit { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
         case "bedtime": Remind.shared.bedtime(m["at"] as? [String: Any] ?? [:]) { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
-        case "alert": Remind.shared.now(m) { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
+        case "battery": Remind.shared.battery(m["t"] as? [String: Any] ?? [:]) { v, e in DispatchQueue.main.async { replyHandler(v, e) } }
         case "settings":
             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             replyHandler(true, nil)
@@ -478,8 +531,26 @@ final class Screen: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         Remind.shared.start()
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Later.task, using: .main) { t in
+            Later.plan()
+            var done = false
+            let end = { (ok: Bool) in if !done { done = true; t.setTaskCompleted(success: ok) } }
+            t.expirationHandler = { end(false) }
+            Band.shared.check()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { end(true) }
+        }
         _ = Band.shared            // сразу: iOS может поднять приложение в фоне ради браслета
         return true
+    }
+}
+
+enum Later {
+    static let task = "app.pulse.loop.check"
+    // просим iOS разбудить нас примерно через час; точное время она выбирает сама
+    static func plan() {
+        let r = BGAppRefreshTaskRequest(identifier: task)
+        r.earliestBeginDate = Date(timeIntervalSinceNow: 3600)
+        try? BGTaskScheduler.shared.submit(r)
     }
 }
 
@@ -495,5 +566,5 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = w
     }
     func sceneDidBecomeActive(_ scene: UIScene) { Band.shared.background = false }
-    func sceneDidEnterBackground(_ scene: UIScene) { Band.shared.background = true }
+    func sceneDidEnterBackground(_ scene: UIScene) { Band.shared.background = true; Later.plan() }
 }

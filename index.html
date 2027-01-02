@@ -529,15 +529,15 @@ nav svg{width:23px;height:23px}
 
   <section class="view" id="v-ecg">
     <div class="card">
-      <div class="kick" id="eStatus"></div>
+      <div class="kick"><span id="eStatus"></span></div>
       <div id="eWave"></div>
-      <div class="stats3" id="eStats" style="margin-top:12px"></div>
-      <div class="btns"><button class="btn" id="eBtn">Записать ЭКГ</button></div>
+      <div class="btns"><button class="btn" id="eBtn"></button></div>
       <div class="sub" id="eHint" style="margin-top:10px"></div>
     </div>
-    <h2 data-en="Recordings">Записи</h2>
-    <div class="list" id="eList"></div>
-    <div class="note" data-en="A band ECG is not a medical diagnosis. If something worries you, see a doctor.">ЭКГ с браслета — не медицинский диагноз. Если что-то беспокоит, обратись к врачу.</div>
+    <div class="card ins" id="eSum"><div class="big" id="eT"></div><div class="sub" id="eX"></div></div>
+    <div class="rows" id="eRows"></div>
+    <div id="eHist"><h2 data-en="Recordings">Записи</h2><div class="rows" id="eList"></div></div>
+    <div class="note" data-en="Checks heart rate and rhythm only. It cannot show a heart attack. Chest pain, shortness of breath or fainting: call emergency services.">Проверяет только пульс и ритм, инфаркт не покажет. При боли в груди, одышке или обмороке звони 112.</div>
   </section>
 
   <!-- ПЕРВЫЙ ЗАПУСК -->
@@ -2041,7 +2041,7 @@ function vpOn(dv){
         const pct = b[6] > 0 && b[6] <= 100 ? b[6] : b[4] <= 4 ? b[4]*25 : b[4];
         if (pct >= 0 && pct <= 100){ const D = dev(), h = D.batHist = D.batHist || [], last = h[h.length-1];
           if (!last || Date.now() - last[0] > 3600e3 || last[1] !== pct){ h.push([Date.now(), pct]); if (h.length > 60) h.splice(0, h.length - 60); }
-          Object.assign(D, { battery:pct, batteryAt:Date.now() }); saveS(); render(); notiBattery(pct); }
+          Object.assign(D, { battery:pct, batteryAt:Date.now() }); saveS(); render(); }
       }
       break;
     case 0xD0: {
@@ -2148,7 +2148,7 @@ function hrvSave(){
 // ---- ЭКГ: старт 93 01 01 01, стоп 93 01 02 01; ответы 93 01 x b3: 0 — начало (b4-5 частота), 1 — состояние
 // (b4 статус браслета, b5 пульс, b7 ВСР, b10 дыхание, b19 прогресс), 2 — итог (b13 пульс, b14 дыхание, b15 ВСР, b16-17 QT),
 // 3 — не получилось, 4 — готово. Кривая — notify F0020002: отсчёты по 3 байта (BE, со знаком) с 1-го байта.
-const ECG = { on:false, t0:0, text:'', st:null, res:null, wave:[], sub:false, freq:250, timer:null, log:0 };
+const ECG = { on:false, t0:0, text:'', st:null, res:null, wave:[], sub:false, freq:250, timer:null, log:0, n:0, t1:0, t2:0, sel:null };
 async function ecgWaveSub(){
   if (ECG.sub || !BT.dev || !BT.dev.gatt.connected) return;
   try{
@@ -2167,34 +2167,70 @@ function ecgWave(dv){
     let v = (b[1+i*3] << 16) | (b[2+i*3] << 8) | b[3+i*3];
     if (v === 0xFFFFFF || v === 0x808080 || v === 0x020202) continue;
     if (v & 0x800000) v -= 0x1000000;
-    ECG.wave.push(v);
+    ECG.wave.push(v); ECG.n++;
   }
+  ECG.t2 = Date.now(); if (!ECG.t1) ECG.t1 = ECG.t2;
   if (ECG.wave.length > 20000) ECG.wave.splice(0, ECG.wave.length - 20000);
   ecgDrawQueued();
 }
 let ecgRaf = 0;
-function ecgDrawQueued(){ if (ecgRaf) return; ecgRaf = requestAnimationFrame(() => { ecgRaf = 0; if (view() === 'ecg') ecgDraw($('eWave'), ECG.wave.slice(-Math.round(ECG.freq * 4))); }); }
-// рисует кривую: убирает дрейф (вычитает скользящее среднее), масштабирует под высоту
-function ecgDraw(el, w){
+function ecgDrawQueued(){ if (ecgRaf) return; ecgRaf = requestAnimationFrame(() => { ecgRaf = 0; if (view() === 'ecg') ecgDraw($('eWave'), ECG.wave.slice(-Math.round(ECG.freq * 4)), ECG.freq); }); }
+// скользящее среднее, r — точек в каждую сторону
+function smooth(a, r){ const p = [0], n = a.length; for (let i = 0; i < n; i++) p.push(p[i] + a[i]); return a.map((_, i) => { const x = Math.max(0, i-r), y = Math.min(n, i+r+1); return (p[y] - p[x])/(y - x); }); }
+// убирает плавание линии и помехи от сети 50 Гц; f — отсчётов в секунду
+const ecgClean = (w, f) => { const b = smooth(w, Math.max(2, r0(f*.3))); return smooth(w.map((v, i) => v - b[i]), f >= 100 ? Math.max(1, r0((f/50 - 1)/2)) : 0); };
+// рисует кривую, масштаб — под высоту; f известна — клетка 0,2 секунды, у старых записей её нет
+function ecgDraw(el, w, f){
   if (!el) return;
-  const W = 340, H = 150;
+  const W = 340, H = 150, cell = w && f ? W/(w.length/f)*.2 : 17;
   let g = '';
-  for (let x = 0; x <= W; x += 17) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" style="stroke:var(--line)" stroke-width="${x % 85 ? .5 : 1}"/>`;
+  for (let x = 0, i = 0; x <= W + .5; x += cell, i++) g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="0" y2="${H}" style="stroke:var(--line)" stroke-width="${i % 5 ? .5 : 1}"/>`;
   for (let y = 0; y <= H; y += 15) g += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" style="stroke:var(--line)" stroke-width="${y % 75 ? .5 : 1}"/>`;
   if (w && w.length > 10){
-    const k = Math.max(3, Math.round(w.length / 40)), pre = [0]; w.forEach(v => pre.push(pre[pre.length-1] + v));
-    const f = w.map((v, i) => { const a = Math.max(0, i-k), b = Math.min(w.length, i+k+1); return v - (pre[b] - pre[a]) / (b - a); });
-    const sorted = f.map(Math.abs).sort((a, b) => a - b), amp = sorted[Math.floor(sorted.length * 0.98)] || 1;
-    const step = Math.max(1, Math.floor(f.length / 680));
-    let d = ''; for (let i = 0; i < f.length; i += step){ const x = i / (f.length - 1) * W, y = H/2 - clamp(f[i] / amp, -1.2, 1.2) * H * 0.4; d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)} `; }
-    g += `<path d="${d}" fill="none" style="stroke:var(--r)" stroke-width="1.6" stroke-linejoin="round"/>`;
+    const s = f ? ecgClean(w, f) : (() => { const k = smooth(w, Math.max(3, r0(w.length/40))); return w.map((v, i) => v - k[i]); })();
+    const q = s.slice().sort((a, b) => a - b), lo = q[Math.floor(q.length*.003)], hi = q[Math.ceil(q.length*.997) - 1], sp = (hi - lo) || 1, step = Math.max(1, Math.floor(s.length/900));
+    let d = ''; for (let i = 0; i < s.length; i += step) d += `${i ? 'L' : 'M'}${(i/(s.length-1)*W).toFixed(1)} ${(H - 15 - clamp((s[i]-lo)/sp, -.08, 1.08)*(H - 30)).toFixed(1)}`;
+    g += `<path d="${d}" fill="none" style="stroke:var(--g)" stroke-width="1.6" stroke-linejoin="round"/>`;
   } else g += `<text x="${W/2}" y="${H/2+4}" text-anchor="middle" style="fill:var(--dim)" font-size="12" font-family="Montserrat,system-ui">${ECG.on ? tr('Жду сигнал…','Waiting for signal…') : tr('Кривая появится во время записи','The trace appears while recording')}</text>`;
-  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" style="background:var(--card2);border-radius:12px">${g}</svg>`;
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" style="background:rgba(0,0,0,.25);border-radius:8px">${g}</svg>`;
+}
+// ---- Разбор записи: только чёткость и ровность ритма, не диагноз ----
+// Находит удары (крутые пики), сравнивает их форму между собой и промежутки между ними.
+// q: 1 — запись чёткая, 0 — нет; r: 0 — ровно, 1 — отдельные сбои, 2 — неровно
+function ecgCheck(w, f, hr){
+  w = w.slice(r0(f)); const n = w.length, no = { q:0 }; if (n < f*8) return no;      // первая секунда — касание пальца
+  const s = ecgClean(w, f), k = Math.max(1, r0(f*.015)), e = smooth(s.map((_, i) => { const d = s[Math.min(n-1, i+k)] - s[Math.max(0, i-k)]; return d*d; }), Math.max(1, r0(f*.04)));
+  const tops = []; for (let i = 0; i + f*2 <= n; i += r0(f*2)){ let m = 0; for (let j = i; j < i + f*2; j++) if (e[j] > m) m = e[j]; tops.push(m); }
+  tops.sort((a, b) => a - b); const th = tops[Math.floor(tops.length/2)]*.25; if (!(th > 0)) return no;
+  let P = [];
+  for (let i = 1; i < n-1; i++) if (e[i] > th && e[i] >= e[i-1] && e[i] > e[i+1]){ const l = P[P.length-1]; if (l != null && i - l < f*.3){ if (e[i] > e[l]) P[P.length-1] = i; } else P.push(i); }
+  const R = r0(f*.12), z = r0(f*.07); P = P.filter(p => p > R + z && p < n - R - z); if (P.length < 8) return no;
+  const ext = P.map(p => { let a = p, b = p; for (let j = p-z; j <= p+z; j++){ if (s[j] > s[a]) a = j; if (s[j] < s[b]) b = j; } return [a, b]; });
+  const up = avg(ext.map(x => s[x[0]])) >= -avg(ext.map(x => s[x[1]])); P = ext.map(x => up ? x[0] : x[1]);
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length/2)]; }, seg = P.map(p => s.slice(p-R, p+R+1)), T = seg[0].map((_, i) => med(seg.map(x => x[i])));
+  const corr = (a, b) => { const x = avg(a), y = avg(b); let u = 0, v = 0, c = 0; for (let i = 0; i < a.length; i++){ const p = a[i]-x, q = b[i]-y; c += p*q; u += p*p; v += q*q; } return c/Math.sqrt(u*v || 1); };
+  const like = seg.filter(x => corr(x, T) > .8).length/seg.length, rr = P.slice(1).map((p, i) => (p - P[i])/f), rate = 60/avg(rr);
+  if (like < .8 || (hr && Math.abs(rate - hr) > Math.max(12, hr*.2))) return no;
+  const m = med(rr), jump = rr.slice(1).filter((x, i) => Math.abs(x - rr[i]) > m*.25).length;
+  return { q:1, r: jump >= 5 && jump/(rr.length-1) >= .2 ? 2 : jump >= 2 ? 1 : 0 };
+}
+// вывод словами: z — цвет, t — итог, x — что делать
+function ecgSum(e){
+  const a = e.a, hr = e.hr, again = tr(' Отдохни 10 минут и запиши ещё раз.', ' Rest for 10 minutes and record again.');
+  if (a && !a.q) return { z:null, t:tr('Запись нечёткая', 'Unclear recording'), x:tr('Ритм по ней не понять. Сядь, положи обе руки на стол, не двигайся и не разговаривай.', 'The rhythm cannot be read. Sit down, rest both arms on a table, stay still and do not talk.') };
+  if (a && a.r === 2) return { z:'y', t:tr('Ритм неровный', 'Uneven rhythm'), x:tr('Промежутки между ударами заметно разные. Иногда это из-за дыхания.', 'The gaps between beats vary noticeably. Breathing can sometimes cause this.') + again + tr(' Если повторится, покажи врачу.', ' If it repeats, show it to a doctor.') };
+  if (hr > 130) return { z:'r', t:tr('Пульс очень быстрый', 'Very fast heart rate'), x:tr('Сразу после нагрузки так бывает. Если ты в покое и он не снижается, обратись к врачу сегодня.', 'This happens right after exercise. If you are at rest and it stays high, see a doctor today.') };
+  if (hr < 40) return { z:'r', t:tr('Пульс очень редкий', 'Very slow heart rate'), x:tr('Запиши ещё раз. Если повторится или есть слабость, обратись к врачу сегодня.', 'Record again. If it repeats or you feel weak, see a doctor today.') };
+  if (hr > 100) return { z:'y', t:tr('Пульс быстрый', 'Fast heart rate'), x:tr('После нагрузки, кофе или волнения это нормально.', 'This is normal after exercise, coffee or stress.') + again };
+  if (hr < 50) return { z:'y', t:tr('Пульс редкий', 'Slow heart rate'), x:tr('У тренированных людей так бывает. Если есть слабость или кружится голова, обратись к врачу.', 'This is common in trained people. See a doctor if you feel weak or dizzy.') };
+  if (a && a.r === 1) return { z:'y', t:tr('Почти ровный ритм', 'Mostly even rhythm'), x:tr('Несколько ударов сбились. Так бывает и у здоровых. Если чувствуешь перебои, скажи врачу.', 'A few beats were off. This happens to healthy people too. Tell a doctor if you feel skipped beats.') };
+  return a ? { z:'g', t:tr('Пульс и ритм в норме', 'Heart rate and rhythm are normal'), x:tr('Сердце бьётся ровно, делать ничего не нужно.', 'Your heart beats evenly. Nothing to do.') }
+    : { z:'g', t:tr('Пульс в норме', 'Heart rate is normal'), x:tr('Ритм в этой записи не проверялся.', 'The rhythm was not checked in this recording.') };
 }
 async function ecgStart(){
   if (!VP.ready){ toast(tr('Сначала подключи браслет','Connect the band first')); return; }
   if (VP.meas) measStop(false);
-  Object.assign(ECG, { on:true, t0:Date.now(), text:tr('Коснись пальцем кнопки на браслете','Touch the button on the band with a finger'), st:null, res:null, wave:[], log:0 });
+  Object.assign(ECG, { on:true, t0:Date.now(), text:tr('Коснись пальцем кнопки на браслете','Touch the button on the band with a finger'), st:null, res:null, wave:[], log:0, n:0, t1:0, t2:0, sel:null });
   renderEcg();
   await ecgWaveSub();
   vpSend(pad20([0x93, 1, 1, 1]));
@@ -2207,12 +2243,16 @@ function ecgStop(save){
   const R = ECG.res || (ECG.st && ECG.st.hr ? ECG.st : null);
   if (save && R && R.hr >= 30 && R.hr <= 210){
     const now = new Date(), min = now.getHours()*60 + now.getMinutes(), r = dayRec(); r.samples = r.samples || {};
-    const w = ECG.wave.slice(-Math.round(ECG.freq * 30)), step = Math.max(1, Math.floor(w.length / 1500));
-    const ws = []; for (let i = 0; i < w.length; i += step) ws.push(w[i]);
-    (r.ecg = r.ecg || []).push({ min, hr:R.hr, hrv:R.hrv || null, qt:R.qt || null, br:R.br || null, dur:Math.round((Date.now() - ECG.t0) / 1000), w:ws });
+    // частота: из ответа браслета, а если по часам выходит другая — измеренная
+    const sec = (ECG.t2 - ECG.t1)/1000, fm = sec > 5 ? ECG.n/sec : 0, f = fm >= 60 && Math.abs(fm/ECG.freq - 1) > .12 ? fm : ECG.freq;
+    const all = ECG.wave.slice(-r0(f*30)), a = all.length ? ecgCheck(all, f, R.hr) : null;
+    // для показа — 6 секунд из середины записи, около 125 точек в секунду
+    const mid = Math.max(0, r0(all.length/2 - f*3)), step = Math.max(1, Math.floor(f/125)), ws = smooth(all.slice(mid, mid + r0(f*6)), step > 1 ? 1 : 0).filter((_, i) => i % step === 0).map(r0);
+    (r.ecg = r.ecg || []).push({ min, hr:R.hr, hrv:R.hrv || null, qt:R.qt || null, br:R.br || null, dur:Math.round((Date.now() - ECG.t0) / 1000), w:ws, f:Math.round(f/step*10)/10, a });
     if (r.ecg.length > 10) r.ecg.splice(0, r.ecg.length - 10);
-    (r.samples.hr = r.samples.hr || []).push([min, R.hr]); r.samples.hr.sort((a, b) => a[0] - b[0]);
-    if (R.hrv >= 10 && R.hrv <= 250){ (r.samples.hrv = r.samples.hrv || []).push([min, R.hrv]); r.samples.hrv.sort((a, b) => a[0] - b[0]); }
+    const ok = !a || a.q;      // нечёткая запись в графики не идёт
+    if (ok){ (r.samples.hr = r.samples.hr || []).push([min, R.hr]); r.samples.hr.sort((a, b) => a[0] - b[0]); }
+    if (ok && R.hrv >= 10 && R.hrv <= 250){ (r.samples.hrv = r.samples.hrv || []).push([min, R.hrv]); r.samples.hrv.sort((a, b) => a[0] - b[0]); }
     saveDay(); toast(tr('ЭКГ сохранена','ECG saved'));
   } else if (save) toast(tr('Запись не получилась — держи палец на кнопке и не двигайся','Recording failed. Keep your finger on the button and stay still'));
   render();
@@ -2236,18 +2276,26 @@ function ecgOn(b){
 }
 function lastEcg(){ for (const k of Object.keys(days).sort().reverse()){ const e = days[k].ecg; if (e && e.length) return { key:k, e:e[e.length-1] }; } return null; }
 function renderEcg(){
-  const live = ECG.on, R = live ? (ECG.res || ECG.st) : null, L = lastEcg();
-  const show = live ? R : L && L.e;
-  $('eStatus').textContent = live ? ECG.text : L ? `${tr('Последняя запись','Last recording')} · ${agoText(L.key)}, ${hm(L.e.min)}` : tr('Записей пока нет','No recordings yet');
-  if (live) ecgDraw($('eWave'), ECG.wave.slice(-Math.round(ECG.freq * 4))); else ecgDraw($('eWave'), L ? L.e.w : null);
-  const cell = (v, u, n) => `<div><b>${v != null && v > 0 ? v : '—'}</b><span>${n}${u ? ', ' + u : ''}</span></div>`;
-  $('eStats').innerHTML = cell(show && show.hr, METRICS.hr.unit, tr('Пульс','Heart rate')) + cell(show && show.hrv, METRICS.hrv.unit, tr('ВСР','HRV')) + cell(show && show.qt, METRICS.hrv.unit, 'QT');
-  $('eBtn').textContent = live ? tr('Остановить','Stop') : tr('Записать ЭКГ','Record ECG');
+  const live = ECG.on, L = lastEcg(), sel = ECG.sel && days[ECG.sel.key] && (days[ECG.sel.key].ecg || [])[ECG.sel.i], C = sel ? { key:ECG.sel.key, e:sel } : L, e = !live && C ? C.e : null;
+  $('eStatus').textContent = live ? ECG.text : C ? `${cap(agoText(C.key))}, ${hm(C.e.min)}` : tr('Записей пока нет','No recordings yet');
+  if (live) ecgDraw($('eWave'), ECG.wave.slice(-Math.round(ECG.freq * 4)), ECG.freq); else ecgDraw($('eWave'), e && e.w, e && e.f);
+  $('eSum').hidden = $('eRows').hidden = !e;
+  if (e){
+    const s = ecgSum(e), a = e.a, line = (ic, n, v, ok) => `<div class="mr s">${svgI(ic)}<span class="lb">${n}</span><span class="t" style="color:var(--text);font-weight:600">${v}</span>${okI(ok)}</div>`;
+    $('eT').textContent = s.t; $('eT').style.color = s.z ? ZCOL[s.z] : ''; $('eX').textContent = s.x;
+    $('eRows').innerHTML = (a && !a.q ? '' : line('hr', tr('Пульс','Heart rate'), `${e.hr} ${METRICS.hr.unit}`, e.hr >= 50 && e.hr <= 100))
+      + (a && a.q ? line('ecg', tr('Ритм','Rhythm'), [tr('Ровный','Even'), tr('Есть сбои','A few off'), tr('Неровный','Uneven')][a.r], !a.r) : '')
+      + (a ? line('gauge', tr('Запись','Recording'), a.q ? tr('Чёткая','Clear') : tr('Нечёткая','Unclear'), !!a.q) : '');
+  }
+  $('eBtn').textContent = live ? tr('Остановить','Stop') : L ? tr('Записать ещё раз','Record again') : tr('Записать ЭКГ','Record ECG');
   $('eBtn').className = live ? 'btn ghost' : 'btn';
   $('eBtn').disabled = !VP.ready && !live;
-  $('eHint').textContent = VP.ready ? tr('Сядь, положи руку на стол и коснись пальцем другой руки кнопки на браслете. Запись — около 30 секунд.','Sit down, rest your arm on a table and touch the button on the band with a finger of the other hand. It takes about 30 seconds.') : tr('Подключи браслет на вкладке «Устройство».','Connect the band in the Device tab.');
-  const list = []; Object.keys(days).sort().reverse().forEach(k => (days[k].ecg || []).slice().reverse().forEach(e => list.push([k, e])));
-  $('eList').innerHTML = list.length ? list.slice(0, 10).map(([k, e]) => `<div class="row"><span class="l">${cap(agoText(k))}, ${hm(e.min)}</span><span class="r"><span style="color:${ZCOL[zone('rhr', e.hr)] || 'var(--text)'}">${e.hr}</span><small>${METRICS.hr.unit}${e.hrv ? ` · ${METRICS.hrv.name} ${e.hrv}` : ''}</small></span></div>`).join('') : `<div class="empty">${tr('Здесь появятся твои записи','Your recordings will appear here')}</div>`;
+  $('eHint').textContent = !VP.ready ? tr('Подключи браслет на вкладке «Устройство».','Connect the band in the Device tab.') : live || !L ? tr('Сядь, положи руку на стол и коснись пальцем другой руки кнопки на браслете. Запись — около 30 секунд.','Sit down, rest your arm on a table and touch the button on the band with a finger of the other hand. It takes about 30 seconds.') : '';
+  $('eHint').hidden = !$('eHint').textContent;
+  const list = []; Object.keys(days).sort().reverse().forEach(k => (days[k].ecg || []).map((x, i) => [k, x, i]).reverse().forEach(x => list.push(x)));
+  $('eHist').hidden = list.length < 2;
+  $('eList').innerHTML = list.slice(0, 10).map(([k, x, i]) => { const s = ecgSum(x); return `<button class="mr s" data-ecg="${k}|${i}"><span class="dot" style="background:${s.z ? ZCOL[s.z] : 'var(--dim)'}"></span><span class="lb">${s.t}<small>${cap(agoText(k))}, ${hm(x.min)}</small></span><span class="mv s">${x.a && !x.a.q ? '' : x.hr}</span><i class="chev"></i></button>`; }).join('');
+  qa('[data-ecg]').forEach(x => x.onclick = () => { const [key, i] = x.dataset.ecg.split('|'); ECG.sel = { key, i:+i }; window.scrollTo(0, 0); renderEcg(); });
 }
 $('eBtn').onclick = () => ECG.on ? ecgStop(true) : ecgStart();
 // ---- История браслета: записи каждые 5 минут (запрос DF, ответы DF) ----
@@ -2463,23 +2511,27 @@ window.pulseAncs = (ok, failed) => {
   if (ok || failed){ if (failed && NOTI.wait){ nset().all = false; saveS(); toast(tr('Уведомления не разрешены', 'Notifications are not allowed')); } NOTI.wait = NOTI.pair = false; clearTimeout(NOTI.w); }
   notiKeep(); render();
 };
-// свои напоминания: «Пора спать» — за 15 минут до отбоя, «Браслет садится» — от 20%
+// свои напоминания: «Пора спать» — за 15 минут до отбоя
 function notiPlan(){
   if (!window.PulseNative) return;
+  notiBat();
   const n = nset(), bed = n.bed ? ((r0(bedPlan(strainOf(tdy())).bed) % 1440) + 1440) % 1440 : null, key = String(bed) + tr('ru', 'en');
   if (NOTI.plan === key) return; NOTI.plan = key;
   const at = bed == null ? null : (bed + 1425) % 1440;
   PulseNative.bedtime(at == null ? null : { h:Math.floor(at/60), m:at % 60, title:tr('Пора спать', 'Time for bed'), body:tr(`Отбой в ${hm(bed)}`, `Bedtime at ${hm(bed)}`) }).catch(() => { NOTI.plan = ''; });
 }
-function notiBattery(pct){
+// Заряд проверяет само приложение (Pulse.swift), даже когда страница спит. Отсюда оно получает только тексты
+function notiBat(){
   if (!window.PulseNative) return;
-  const n = nset(); if (pct > 30 && n.low){ n.low = false; saveS(); }
-  if (n.bat && pct <= 20 && !n.low){ n.low = true; saveS(); PulseNative.notify({ title:tr('Браслет садится', 'Band battery is low'), body:tr(`Осталось ${pct}%`, `${pct}% left`) }).catch(() => {}); }
+  const on = !!nset().bat, key = on + tr('ru', 'en'); if (NOTI.batKey === key) return; NOTI.batKey = key;
+  PulseNative.battery({ on, low:tr('Заряди браслет', 'Charge your band'), left:tr('Осталось #%', '#% left'),
+    dead:tr('Браслет разрядился', 'Your band ran out of battery'), deadText:tr('Поставь его на зарядку', 'Put it on the charger'),
+    lost:tr('Браслет отключился', 'Band disconnected'), lostText:tr('Нет связи уже 10 минут', 'No connection for 10 minutes') }).catch(() => { NOTI.batKey = ''; });
 }
 async function notiOwn(k, on){
   const n = nset(); n[k] = on;
   if (on){ let ok = false; try{ ok = await PulseNative.permit(); }catch(e){} NOTI.deny = !ok; if (!ok) n[k] = false; }
-  if (k === 'bat'){ n.low = false; if (n.bat && batteryNow() != null) notiBattery(batteryNow()); }
+  delete n.low;
   saveS(); notiPlan(); render();
 }
 const swRow = (ic, n, sub, on, attr, off) => `<label class="mr">${svgI(ic)}<span class="lb">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="sw"><input type="checkbox" ${attr} ${on ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${n}"><span></span></span></label>`;
@@ -2488,7 +2540,7 @@ function renderNotif(){
   $('nfBand').innerHTML = swRow('bell', tr('Все приложения', 'All apps'), app && off ? tr('Сначала подключи браслет', 'Connect the band first') : NOTI.wait ? tr('Разреши оба запроса iPhone', 'Allow both iPhone requests') : tr('Звонки и всё, что приходит на iPhone', 'Calls and everything your iPhone receives'), NOTI.wait || (NOTI.ok && notiAllOn()) || (app && off && n.all), 'id="nfAll"', off || NOTI.wait);
   $('nfAll').onchange = e => notiAll(e.target.checked);
   const b = bedPlan(strainOf(tdy())).bed;
-  $('nfOwn').innerHTML = swRow('sleep', tr('Пора спать', 'Time for bed'), tr(`за 15 минут до отбоя, ${hm(b)}`, `15 minutes before bedtime, ${hm(b)}`), n.bed, 'data-own="bed"', !app) + swRow('battery', tr('Браслет садится', 'Band battery is low'), tr('когда останется 20%', 'when 20% is left'), n.bat, 'data-own="bat"', !app);
+  $('nfOwn').innerHTML = swRow('sleep', tr('Пора спать', 'Time for bed'), tr(`за 15 минут до отбоя, ${hm(b)}`, `15 minutes before bedtime, ${hm(b)}`), n.bed, 'data-own="bed"', !app) + swRow('battery', tr('Заряд браслета', 'Band battery'), tr('20, 15, 10, 5% и если отключился', '20, 15, 10, 5% and if it disconnects'), n.bat, 'data-own="bat"', !app);
   qa('[data-own]').forEach(x => x.onchange = () => notiOwn(x.dataset.own, x.checked));
   $('nfDeny').innerHTML = !app ? `<div class="note" style="text-align:center">${tr('Включаются в приложении для iPhone', 'Turn them on in the iPhone app')}</div>` : NOTI.deny ? `<button class="btn ghost" id="nfSet">${tr('Разрешить в настройках iPhone', 'Allow in iPhone Settings')}</button>` : '';
   if ($('nfSet')) $('nfSet').onclick = () => PulseNative.settings();
@@ -2650,8 +2702,8 @@ function renderSensors(){
     if (m && m.k === x.k) return `<div class="mr" style="padding:8px 0">${svgI(x.k)}<span class="lb">${x.n}<small>${esc(m.text)}</small></span><span class="mv">${m.val == null ? '' : esc(x.fmt(m.val))}</span><button class="stop" data-meas-stop>${tr('Стоп','Stop')}</button></div>`;
     const l = lastSample(x.k), z = l ? x.z(l.v) : null;
     return `<div class="mr" style="gap:0"><button class="mm" ${VP.ready ? `data-meas="${x.k}"` : `data-go="m-${x.k}"`}>${svgI(x.k)}<span class="lb">${x.n}</span><span class="t">${l ? whenText(l.key, l.min) : ''}</span></button><button class="mg" data-go="m-${x.k}" aria-label="${x.n}: ${tr('история','history')}"><span class="mv">${l ? esc(x.fmt(l.v)) : '—'}</span><span class="dot" style="background:${z ? ZCOL[z] : 'var(--dim)'}"></span></button></div>`;
-  }).join('') + (() => { const le = lastEcg(), z = le ? zone('rhr', le.e.hr) : null;
-    return `<button class="mr" data-go="ecg">${svgI('ecg')}<span class="lb">${tr('ЭКГ','ECG')}</span><span style="font-size:13px;color:var(--mute)">${le ? whenText(le.key, le.e.min) : ''}</span><span class="mv">${le ? le.e.hr : '—'}</span><span class="dot" style="background:${z ? ZCOL[z] : 'var(--dim)'}"></span></button>`; })();
+  }).join('') + (() => { const le = lastEcg(), z = le ? ecgSum(le.e).z : null;
+    return `<button class="mr" data-go="ecg">${svgI('ecg')}<span class="lb">${tr('ЭКГ','ECG')}</span><span style="font-size:13px;color:var(--mute)">${le ? whenText(le.key, le.e.min) : ''}</span><span class="mv">${le && !(le.e.a && !le.e.a.q) ? le.e.hr : '—'}</span><span class="dot" style="background:${z ? ZCOL[z] : 'var(--dim)'}"></span></button>`; })();
   bindMeasure(el);
 }
 function renderDevice(){
@@ -2717,6 +2769,7 @@ function route(){
   $('back').hidden = v === 'device' || v === 'health' || (v === 'setup' && !S.birth);
   if (v === 'morning'){ qi = 0; renderQuick(); }
   if (v === 'notif' && VP.ready && !NOTI.pk[0]) notiRead();
+  if (v === 'ecg' && from !== v) ECG.sel = null;
   $('mnRen').hidden = true;
   if (v === 'setup'){ si = 0; draft = null; renderSetup(); }
   window.scrollTo(0, 0);
